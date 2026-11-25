@@ -59,3 +59,9 @@ Master Manual Control feature approved for ZEAL 2.0: independent heating on/off 
 
 ## Owner decision — 2026-11-25
 Approved master manual override concept: heating on/off and TRV target, DHW on/off and cylinder target, bypass normal scheduling/occupancy/holiday/optimisation while retaining safety. Accessible main dashboard control and independent scheduling path. SFT-026–031 approved in principle; equipment-specific validation, detailed UI parameters and RTM integration remain outstanding. No hardware fallback mandate or live control authorization.
+
+## Water supply and hydraulic protection — proposed
+SFT-032: Model sealed heating circuit, domestic mains and DHW vessel separately; respect equipment-specific dependencies and manufacturer pressure, flow and level protections.
+SFT-033: Use available validated pressure, flow, level and leak/fault indications; unknown is not normal. Do not infer cylinder emptiness from mains pressure or require optional sensors universally. Where required safety evidence is unavailable, inhibit affected active control; preserve independent manufacturer protections.
+SFT-034: Inhibit affected unsafe demand, including manual override; preserve unaffected services where validated. No automatic filling, relief-valve control or unsupported isolation. Provide clear fault and recovery guidance.
+SFT-035: Restore control only after validated equipment-specific recovery conditions and manufacturer reset requirements; test loss, restoration, stale readings and independent circuit operation. Thresholds, hysteresis and timing require commissioning evidence. Proposed pending approval and RTM integration.
