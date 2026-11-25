@@ -53,3 +53,6 @@ SFT-029: Provide clear accessible controls, configurable expiry or until cancell
 SFT-030: Keep manual control path logically independent of normal scheduling and optimisation logic; test failure of those services. It cannot operate if HA, gateway or required communications fail.
 SFT-031: Document existing manufacturer local fallback and limitations; independent hardware fallback mandate deferred, not current ZEAL 2.0 scope. Assess loss of essential services in hazard register.
 These revised candidate requirements supersede prior SFT-026–031 hardware fallback proposal; approval and RTM integration pending.
+
+## Owner decision — 2026-11-25
+Master Manual Control feature approved for ZEAL 2.0: independent heating on/off and TRV target, DHW on/off and cylinder target, bypass normal scheduling/optimisation while preserving safety. SFT-026–031 detailed acceptance criteria remain subject to review. Physical fallback hardware is not mandated. Carry into hazard register, functional design and RTM.
