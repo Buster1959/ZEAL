@@ -1,5 +1,5 @@
 # ZEAL Equipment Discovery Tool (ZEDT)
-Version 0.1 | 2026-11-25 | Proposed design; implementation deferred
+Version 0.2 | 2026-11-25 | Owner approved initial implementation
 ## Purpose
 Standalone read-only discovery utility for Home Assistant equipment onboarding, starting with Vaillant and extending to other manufacturers. No ZEAL installation required.
 ## Requirements
@@ -17,3 +17,6 @@ ZEDT-010 Validate script and sanitization on virtual fixtures and Vaillant first
 Request -> local discovery -> user review/share -> capability assessment -> adapter/profile design -> virtual tests -> passive monitoring -> explicitly approved controlled tests -> compatibility record.
 ## Open decisions
 Execution mechanism, HA API access and permissions, schema, redaction rules, observation limits, compatibility library location. No script implemented or live access authorized. Add to architecture, RTM and test plan after approval.
+
+## Approved implementation direction
+Standalone Python CLI, REST GET and explicitly allowlisted WebSocket read requests, interactive device/entity selection, optional bounded passive observation, local sanitised preview and export. Temporary token entered without echo; no token in reports. No live equipment writes authorized. Compatibility profiles require separate review. Initial CLI rather than graphical UI; fixture testing before live use.
