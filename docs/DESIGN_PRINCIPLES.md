@@ -22,3 +22,6 @@ ZEAL 2.0 retains the existing domestic development roadmap and DHW-first validat
 
 ## Design review gate
 For each architecture decision, assess whether it unnecessarily prevents future building types, equipment, occupancy models or scale. Prefer simple extensible data models and interfaces over unused frameworks. Record material tradeoffs in design decisions. Safety and current acceptance requirements take precedence. Numerical capacity targets remain unapproved.
+
+## DP-013 — Essential service independence
+Occupants must have an accessible, commissioned local fallback for essential heating and hot water independent of ZEAL, HA, network and licence. No bypass of equipment safety; installations without validated fallback must not receive ZEAL active control of affected essential services.
