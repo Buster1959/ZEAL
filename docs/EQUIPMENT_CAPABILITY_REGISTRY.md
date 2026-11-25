@@ -1,0 +1,17 @@
+# ZEAL-014 — Equipment Capability Registry
+Version 0.1 | 2026-11-25
+Capability-driven architecture agreed in principle; detailed diagnostics UI proposed for review.
+ECR-001 Shared registry for sources, sensors, controllers and ancillary equipment; accessible to all editions through defined read interfaces.
+ECR-002 Stable equipment/entity IDs, topology, supported modes/actions, measurement types, units, ranges, increments, feedback, dependencies and protection evidence. Separate advertised, observed, verified, unsupported and unknown capabilities, with provenance, timestamps and version context.
+ECR-003 Separate static capabilities from dynamic availability, freshness, reported state and command confirmation. Unknown is not supported. Never infer independent protection from feature flags.
+ECR-004 Scheduler and manual UI derive available choices from complete configured equipment chain. Validate at save and runtime. Preserve incompatible schedules, flag and inhibit affected execution; no silent edits. Revalidate after equipment/integration changes.
+ECR-005 Configure primary/secondary sensors and control relationships during setup; only validated equivalent fallback sensors; no substitution of safety measurements with unrelated measurements.
+ECR-006 Equipment Manager accessible from Setup, Diagnostics and schedule context. Search/filter by category, area, status. Show plain-language capability summary, raw reported attributes, ZEAL interpretation, configured values, effective validated limits, evidence source, last refresh, live state, availability and dependent tasks.
+ECR-007 User can refresh read-only discovery and compare previous/current capability snapshots. Do not enable entities, issue commands or alter configuration during refresh. Distinguish stale/unavailable from unsupported.
+ECR-008 Report incorrect capability or reading from device detail: select affected field, expected value/behavior, actual value, optional description. Capture relevant bounded diagnostic snapshot, version, timestamps and recent related events. Preview/redact/export locally; no automatic submission. Link to appropriate support channel only when configured. User report does not change verified capabilities.
+ECR-009 User correction workflow: proposed correction separate from discovered data; evidence review, validation, authorized configuration change and revalidation. No manual bypass of manufacturer limits or safety gates. Distinguish integration issue, ZEAL interpretation issue, device/sensor fault and configuration issue.
+ECR-010 Diagnostics show requested versus reported versus confirmed state, data age and errors; expose dependent schedules and affected services. No guarantee of physical operation from service acknowledgement alone.
+ECR-011 Bound diagnostic history per existing LOG requirements; active faults and safety state independent of purge. Redact secrets and personal data; user preview before sharing. No automatic telemetry.
+ECR-012 Test registry/UI with missing, incorrect, stale and changed capabilities, rounding, unit mismatch, sensor drift, unavailable controller, rejected commands, dependency invalidation, redaction and no physical writes on refresh/report.
+## Outstanding
+UI layout, schema/API, freshness thresholds, correction approval workflow, support destination, RTM and architecture/scheduler cross-references. No implementation or live control authorized.
