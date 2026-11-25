@@ -56,3 +56,6 @@ These revised candidate requirements supersede prior SFT-026–031 hardware fall
 
 ## Owner decision — 2026-11-25
 Master Manual Control feature approved for ZEAL 2.0: independent heating on/off and TRV target, DHW on/off and cylinder target, bypass normal scheduling/optimisation while preserving safety. SFT-026–031 detailed acceptance criteria remain subject to review. Physical fallback hardware is not mandated. Carry into hazard register, functional design and RTM.
+
+## Owner decision — 2026-11-25
+Approved master manual override concept: heating on/off and TRV target, DHW on/off and cylinder target, bypass normal scheduling/occupancy/holiday/optimisation while retaining safety. Accessible main dashboard control and independent scheduling path. SFT-026–031 approved in principle; equipment-specific validation, detailed UI parameters and RTM integration remain outstanding. No hardware fallback mandate or live control authorization.
