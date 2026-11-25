@@ -1,5 +1,5 @@
 # ZEAL-001 — Product Requirements Specification
-Version 0.1 | 2026-11-25 | Draft for owner approval
+Version 0.2 | 2026-11-25 | Draft for owner approval
 
 ## 1. Vision
 Unified modular local Home Assistant energy and climate management: comfort, energy cost reduction, equipment/property protection and accessible household operation. Renewable energy optimisation is a future capability, not a Phase 1 dependency.
@@ -109,3 +109,52 @@ Each phase requires approved requirements/design, hazard review, test criteria a
 
 ## 11. Open decisions
 Integration domain and migration, supported HA versions, licence/packaging, tariff provider interfaces, precise schedule limits, device ownership contracts, DHW disinfection evidence and safeguards, FLOW licensing, Dry timing. Advanced access enforcement and external automation detection require design review. All requirements are draft until owner approval.
+
+
+## 12. Holiday mode
+HOL-001 Departure and return date/time.
+HOL-002 Per-room/zone holiday setbacks.
+HOL-003 Optional DHW setback/suspension only where hygiene and manufacturer protection are assured.
+HOL-004 Configurable preheat before return.
+HOL-005 Extend, shorten or cancel remotely through authorized HA access.
+HOL-006 Restore normal schedules automatically.
+HOL-007 Maintain frost, condensation and equipment protection.
+HOL-008 Persist across restart.
+HOL-009 Whole-property or selected-zone holiday.
+HOL-010 Respect manufacturer holiday and disinfection programmes.
+
+## 13. Manual overrides
+OVR-001 Room, zone, floor and property overrides.
+OVR-002 DHW target and boost.
+OVR-003 Configurable timed overrides including 1, 2 and 4 hours.
+OVR-004 Until next scheduled change.
+OVR-005 Permanent until cancelled.
+OVR-006 Display active overrides and expiry.
+OVR-007 Cancel individual/all comfort overrides.
+OVR-008 Detect supported local device changes; distinguish own writes from external changes where possible.
+OVR-009 Persist across restart.
+OVR-010 Never bypass safety; explicit holiday override scope and restoration policy.
+
+## 14. Multiple energy and equipment systems
+SYS-001 Support multiple independent heat sources and equipment groups in one property, including ASHP, electric underfloor heating, boilers and supported electric heaters.
+SYS-002 Map rooms/zones to one or more validated sources; distinguish primary, secondary and independent sources.
+SYS-003 Independent schedules, capabilities, operating limits and control ownership per source.
+SYS-004 Support simultaneous independent systems where safe; arbitrate shared or mutually exclusive equipment.
+SYS-005 Associate tariffs, energy meters and fuel types with relevant sources; distinguish measured from estimated consumption.
+SYS-006 Failure of one independent source must not unnecessarily stop others.
+SYS-007 Preserve local equipment protections, including UFH floor temperature limits; no unsupported direct switching.
+SYS-008 Overview and diagnostics show source-specific status, demand and faults.
+
+## 15. Diagnostic storage and retention
+LOG-001 Bounded ZEAL-owned diagnostic storage with automatic age and size-based rotation.
+LOG-002 Proposed default retention 30 days and total cap 50 MB, configurable within safe bounds; validate during design.
+LOG-003 User can purge entries older than X days, preview scope and confirm deletion; offer export before purge.
+LOG-004 Distinguish debug, operational, fault and safety audit events; rate-limit repetitive events and default to normal logging.
+LOG-005 Retention and deletion must not affect live control state, configuration, safety lockouts or HA recorder data.
+LOG-006 Show storage usage, oldest entry and retention settings; report logging failures without blocking safety.
+LOG-007 Export diagnostics with sensitive data redacted; record purge action without retaining deleted content.
+LOG-008 Critical fault visibility and active safety state remain available independently of historical log retention.
+
+## Revision history
+0.1 Initial draft.
+0.2 Added holiday mode, manual overrides, multiple independent energy systems and bounded diagnostic retention. Defaults and detailed arbitration remain proposals for approval.
