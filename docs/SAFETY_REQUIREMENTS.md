@@ -45,10 +45,11 @@ ZEAL supplements manufacturer protections, never replaces them. Edition validati
 ## Open decisions
 DHW disinfection observability and independent safeguards; exact safe states and response times per equipment; sensor freshness limits; FLOW independent protection and loss-of-HA behaviour; restart authorization; fault reset policy; equipment confirmation contracts. Candidate SFT IDs require approval and RTM integration. No implementation authorized.
 
-## Essential service continuity — proposed mandatory commissioning gate
-SFT-026: Provide accessible independent local manual heating demand and DHW boost, using manufacturer-approved control paths; no direct forced energisation or safety bypass.
-SFT-027: Validate complete heat delivery path including plant, pumps, zone valves and locally adjustable emitters, and independent DHW recovery. If unavailable, block affected active control.
-SFT-028: Manual fallback must prevent ZEAL reclaiming control, including stuck software and restart; use independent interlock or manufacturer-supported authority mechanism where necessary. Explicit authorized restoration only after validation.
-SFT-029: Provide plain-language printed instructions, accessible labelled controls and occupant demonstration; no phone, internet, HA or technical login required.
-SFT-030: Test ZEAL crash, HA shutdown, network loss, stuck output, closed emitters, restart and manual heat/DHW recovery; preserve all independent protections. Power or plant failure requires separate contingency; no guarantee of heat without energy supply.
-SFT-031: Identify vulnerable-occupant continuity needs at commissioning without requiring medical data; agree suitable fallback and escalation, including independent backup where necessary. Add loss of essential heating/hot water to hazard register. Proposed requirements pending owner approval and RTM integration.
+## Essential service continuity — revised owner direction
+SFT-026: Provide simple master manual override within ZEAL, accessible from main UI, with independent heating on/off and room/TRV target, and DHW on/off and cylinder target, within validated equipment capabilities.
+SFT-027: Manual heating demand coordinates plant, pumps, valves and selected emitters through validated gateway; DHW demand uses supported manufacturer controls. No direct forced energisation.
+SFT-028: Override bypasses normal schedule, occupancy, holiday and tariff policies; safety, ownership, manufacturer hygiene and operating limits remain enforced. Show actual status and failures; no false confirmation.
+SFT-029: Provide clear accessible controls, configurable expiry or until cancelled, explicit return to automatic operation, and persistence across restart subject to safety revalidation.
+SFT-030: Keep manual control path logically independent of normal scheduling and optimisation logic; test failure of those services. It cannot operate if HA, gateway or required communications fail.
+SFT-031: Document existing manufacturer local fallback and limitations; independent hardware fallback mandate deferred, not current ZEAL 2.0 scope. Assess loss of essential services in hazard register.
+These revised candidate requirements supersede prior SFT-026–031 hardware fallback proposal; approval and RTM integration pending.
