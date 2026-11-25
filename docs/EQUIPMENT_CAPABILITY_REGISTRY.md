@@ -1,6 +1,6 @@
 # ZEAL-014 — Equipment Capability Registry
-Version 0.1 | 2026-11-25
-Capability-driven architecture agreed in principle; detailed diagnostics UI proposed for review.
+Version 0.2 | 2026-11-25
+Owner agreed in principle to capability-driven architecture and Equipment Manager interface, including capability visibility, discrepancy reporting, read-only refresh and common availability across all editions. Detailed implementation and acceptance remain pending.
 ECR-001 Shared registry for sources, sensors, controllers and ancillary equipment; accessible to all editions through defined read interfaces.
 ECR-002 Stable equipment/entity IDs, topology, supported modes/actions, measurement types, units, ranges, increments, feedback, dependencies and protection evidence. Separate advertised, observed, verified, unsupported and unknown capabilities, with provenance, timestamps and version context.
 ECR-003 Separate static capabilities from dynamic availability, freshness, reported state and command confirmation. Unknown is not supported. Never infer independent protection from feature flags.
