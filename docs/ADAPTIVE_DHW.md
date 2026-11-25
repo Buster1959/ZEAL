@@ -1,0 +1,14 @@
+# ZEAL-017 — Adaptive DHW and thermal learning
+Version 0.1 | 2026-11-25 | Owner approved design direction; detailed requirements pending
+Objective: sufficient usable hot water at required times with minimum energy consumption, subject to validated hygiene, scalding and manufacturer protections.
+ADHW-001 Retain fixed and seasonal scheduling; optional adaptive compensation may replace seasonal adjustments per installation.
+ADHW-002 Distinguish delivered comfort temperature, cylinder sensor reading, storage target and usable volume. Outside temperature is a proxy, not a direct measurement of delivery or incoming mains temperature.
+ADHW-003 Initial configurable bounded weather compensation curve using rolling outside temperature; validate source freshness, units, averaging window, limits and fallback. Example cold/warm targets 44/40°C at 0/20°C are illustrative existing comfort preferences, not safe storage recommendations.
+ADHW-004 Consider incoming mains temperature, distribution losses, bathroom and bath thermal mass, cylinder standing losses, consumption and ASHP efficiency where measurable. Do not infer delivered temperature or pipe loss without sufficient evidence.
+ADHW-005 Learn cylinder cooling and recovery rates, energy per degree and consumption patterns in read-only observation first. Review existing ZEAL-Heat thermal learning for reusable common service patterns; no assumption of direct model portability.
+ADHW-006 Optional too cold/just right/too hot feedback correlated with available evidence; propose bounded adjustments for user review before enabling adaptive writes. Feedback is not proof of safe delivery.
+ADHW-007 Hygiene and scald protection independent of optimisation. Validate manufacturer disinfection and storage strategy before active control; periodic high-temperature cycles alone are not assumed sufficient. Missing required safety evidence inhibits affected control. No adaptive override of hygiene or manufacturer protections.
+ADHW-008 Explain calculated target, inputs, confidence, fallback and restrictions through contextual diagnostics. On missing optional data use explicitly validated baseline, not zero or an unverified target.
+ADHW-009 Staged delivery: fixed schedules first; weather compensation; cylinder learning; predictive recovery; comfort feedback and optimisation. Each stage separately verified and approved; no live control authorised by this document.
+ADHW-010 Test weather extremes, stale/missing inputs, sensor bias, seasonal transitions, restart, bounded targets, hygiene priority, manual override and zero physical writes in observation modes.
+Cross references ZEAL-005, ZEAL-007, ZEAL-014, ZEAL-015, ZEAL-016. Open: actual Vaillant capabilities, safe storage and hygiene policy, measurement availability, model and averaging parameters, learning acceptance criteria, RTM and implementation. No functional code changed.
