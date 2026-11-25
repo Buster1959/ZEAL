@@ -45,3 +45,13 @@ DHW: disinfection observability, manufacturer protection, scald limits, manual b
 
 ## Outstanding
 Risk criteria approval, per-installation safe-state matrix, response deadlines, named owners, test IDs and RTM links, evidence and residual risk acceptance. 
+
+## Water supply and pressure — additional open hazards
+| ID | Hazard | Cause | Consequence | Provisional S | Proposed mitigation | SFT trace | Verification |
+|---|---|---|---|---|---|---|---|
+| HAZ-029 | Low/lost heating circuit pressure | Leak, failed expansion vessel, loss of fill | Loss of heating, pump/plant damage | 4 | Respect manufacturer pressure limits and lockouts; inhibit affected demand when verified unsafe; no automatic refill | 032–035 | Simulate low pressure, unavailable sensor and plant lockout |
+| HAZ-030 | Domestic mains supply loss/low pressure | Utility outage, isolation or supply fault | Loss of usable DHW; equipment-specific risks | 4 | Separate supply from sealed heating; apply equipment-specific DHW policy; preserve unaffected heating | 032–035 | Simulate supply loss with healthy heating circuit |
+| HAZ-031 | Insufficient cylinder water | Drain, leak or supply/configuration fault | Dry heating, overheating or equipment damage | 5 | Independent dry-fire/level protection where required; inhibit affected heating on verified unsafe condition; no inference from mains pressure alone | 032–035 | Virtual fault injection and independent protection evidence |
+| HAZ-032 | Water leak or abnormal pressure | Pipe rupture, expansion/relief fault | Flooding, burns, property damage | 5 | Respect independent pressure/relief protection; supported isolation only if validated; alert occupant | 032–035 | Simulate leak and high-pressure alarms |
+| HAZ-033 | Unsafe recovery after water fault | Supply restored but circuit empty, airlocked or fault persists | Equipment damage or recurrent hazard | 4 | Verify recovery prerequisites and manufacturer reset rules; no automatic refill or blind reset | 034–035 | Simulate supply restoration with persistent plant fault |
+All five hazards OPEN; likelihood and residual risk TBD. Severity provisional. No physical fault induction authorized.
