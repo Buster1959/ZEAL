@@ -5,7 +5,7 @@ Version 0.3 | Draft for owner approval
 Unified modular local Home Assistant energy and climate management: comfort, energy cost reduction, equipment/property protection and accessible household operation. Renewable energy optimisation is a future capability, not a Phase 1 dependency.
 
 ## 2. Product structure
-ZEAL is the product; ZEAL-Core is the development repository. Selectable editions: Schedule (standalone climate scheduling), DHW, Heat, FLOW (protected); Dry is a future extension. Shared scheduling, tariffs, equipment, safety, diagnostics and configuration.
+ZEAL is the product. ZEAL Core (domain `zeal`, this repository) contains shared scheduling including standalone climate scheduling, tariffs, equipment, safety, diagnostics, configuration and the unified UI. Editions are separately installable modules that depend on Core: DHW, Heat, FLOW (protected, private); Dry is a future extension. See [ADR-001](adr/ADR-001-core-and-installable-modules.md) and [ZEAL-018 Module Contract](MODULE_CONTRACT.md).
 
 
 ## Requirements specifications
@@ -26,7 +26,7 @@ Existing requirement IDs retained. The two specifications supersede the combined
 Each phase requires approved requirements/design, hazard review, test criteria and owner approval before progression. Initial release is development-only, no physical outputs. Existing repositories remain untouched.
 
 ## 11. Open decisions
-Integration domain and migration, supported HA versions, licence/packaging, tariff provider interfaces, precise schedule limits, device ownership contracts, DHW disinfection evidence and safeguards, FLOW licensing, Dry timing. Advanced access enforcement and external automation detection require design review. All requirements are draft until owner approval.
+Heat migration tooling, supported HA versions, module distribution UX, tariff provider interfaces, precise schedule limits, device ownership contracts, DHW disinfection evidence and safeguards, FLOW licensing, Dry timing. Advanced access enforcement and external automation detection require design review. All requirements are draft until owner approval.
 
 
 

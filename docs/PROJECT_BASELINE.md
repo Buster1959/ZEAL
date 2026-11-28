@@ -2,7 +2,7 @@
 Status: Draft for owner approval | 2026-11-25
 
 ## Purpose
-One Home Assistant application, ZEAL, with selectable Schedule, Heat, DHW and FLOW editions. Allow future Dry integration. ZEAL-Core is the development repository, not the product name.
+One Home Assistant application, ZEAL: a ZEAL Core integration plus separately installable DHW, Heat and FLOW modules, with future Dry. Standalone climate scheduling is part of Core. Proposed structure in [ADR-001](adr/ADR-001-core-and-installable-modules.md) and [ZEAL-018](MODULE_CONTRACT.md); pending owner approval.
 
 ## Delivery order and approval gates
 1. Unified responsive interface and modular architecture; simulated data only.
@@ -21,6 +21,7 @@ One Home Assistant application, ZEAL, with selectable Schedule, Heat, DHW and FL
 - Safety interlocks operate independently of frontend and licensing.
 - Monitor-only and simulation must never write to physical equipment.
 - Record decisions, changes, test evidence, known limitations and rollback procedures in version control.
+- Licence: PolyForm Noncommercial 1.0.0 for ZEAL Core and all modules; commercial use requires a separate licence from the owner. Distributed as HACS custom repositories (not eligible for the HACS default store).
 
 ## Interface requirements
 Home overview; navigation showing enabled editions only; shared setup; quick changes; separate everyday and installer controls; responsive desktop, tablet and mobile layouts. Adding editions should reuse validated equipment configuration where applicable.
@@ -43,4 +44,4 @@ Monitor actual and target temperature, support tariff windows, manual overrides,
 Installable on development HA; enabled editions persist across restart; navigation adapts to enabled editions; mock data clearly labelled; responsive UI; no physical commands; coexistence with existing integrations; documented installation/uninstallation and test results. Detailed criteria require owner approval.
 
 ## Open decisions
-HA integration domain and migration strategy; packaging and licence; existing scheduler reuse boundaries; frontend technology; device ownership and arbitration contracts; exact DHW safety interlock; FLOW distribution and licensing. No implementation authorized by this draft alone.
+Heat migration tooling (domain decision proposed in ADR-001); module distribution UX; existing scheduler reuse boundaries; frontend technology; device ownership and arbitration contracts; exact DHW safety interlock; FLOW distribution and licensing. No implementation authorized by this draft alone.
