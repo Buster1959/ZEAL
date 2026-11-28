@@ -7,9 +7,9 @@ Existing IDs retained for traceability. Companion: [Product scope](PRODUCT_REQUI
 
 | ID | Requirement |
 |---|---|
-| PR-001 | Single installation and UI |
-| PR-002 | Individually selectable editions |
-| PR-003 | Add/remove editions after installation with safe ownership release |
+| PR-001 | Single ZEAL Core installation and unified UI; modules extend the Core UI (ADR-001) |
+| PR-002 | Editions delivered as separately installable modules that depend on ZEAL Core (ADR-001, ZEAL-018) |
+| PR-003 | Install, enable, disable, upgrade or remove modules after installation with safe ownership release (MC-005) |
 | PR-004 | Only enabled editions in everyday navigation |
 | PR-006 | Common scheduling engine and visual editor |
 | PR-007 | Shared equipment configuration |

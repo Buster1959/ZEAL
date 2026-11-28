@@ -1,15 +1,15 @@
 # ZEAL-001-RTM — Requirements Traceability Matrix
-Version 0.1 | 2026-11-25 | Draft
+Version 0.2 | 2026-11-28 | Draft
 Sources: [FR v0.3](FUNCTIONAL_REQUIREMENTS.md), [NFR v0.3](NON_FUNCTIONAL_REQUIREMENTS.md).
 
 The owner agreed to establish the RTM. Individual requirement approval and numerical targets remain subject to explicit review. Each row must link to approved design, implementation, verification evidence and acceptance. Safety-related rows also require hazard references where applicable. Test identifiers are reserved, not evidence of implemented tests.
 
 | Requirement | Type | Requirement summary | Design | Hazard | Implementation | Test ID | Evidence | Status |
 |---|---|---|---|---|---|---|---|---|
-| PR-001 | FR | Single installation and UI | TBD | TBD | TBD | TC-PR-001 | None | Draft |
-| PR-002 | FR | Individually selectable editions | TBD | TBD | TBD | TC-PR-002 | None | Draft |
-| PR-003 | FR | Add/remove editions after installation with safe ownership release | TBD | TBD | TBD | TC-PR-003 | None | Draft |
-| PR-004 | FR | Only enabled editions in everyday navigation | TBD | TBD | TBD | TC-PR-004 | None | Draft |
+| PR-001 | FR | Single ZEAL Core installation and unified UI; modules extend the Core UI | ADR-001, ARC-01, MC-007 | TBD | TBD | TC-PR-001 | None | Draft |
+| PR-002 | FR | Editions delivered as separately installable modules depending on Core | ADR-001, MC-001–003 | TBD | TBD | TC-PR-002 | None | Draft |
+| PR-003 | FR | Install/enable/disable/upgrade/remove modules with safe ownership release | MC-005 | TBD | TBD | TC-PR-003 | None | Draft |
+| PR-004 | FR | Only enabled editions in everyday navigation | MC-007 | TBD | TBD | TC-PR-004 | None | Draft |
 | PR-006 | FR | Common scheduling engine and visual editor | TBD | TBD | TBD | TC-PR-006 | None | Draft |
 | PR-007 | FR | Shared equipment configuration | TBD | TBD | TBD | TC-PR-007 | None | Draft |
 | PR-008 | FR | Shared tariff configuration | TBD | TBD | TBD | TC-PR-008 | None | Draft |
@@ -40,7 +40,7 @@ The owner agreed to establish the RTM. Individual requirement approval and numer
 | HEAT-004 | FR | Quick changes, away and temporary overrides. | TBD | TBD | TBD | TC-HEAT-004 | None | Draft |
 | HEAT-005 | FR | Prevent competing setpoint and plant control. | TBD | TBD | TBD | TC-HEAT-005 | None | Draft |
 | HEAT-006 | FR | Monitor/shadow/active modes; winter comparison and rollback before transfer. | TBD | TBD | TBD | TC-HEAT-006 | None | Draft |
-| FLOW-001 | FR | Protected separately distributed engine, activated by validated licence key; exact mechanism deferred. | TBD | TBD | TBD | TC-FLOW-001 | None | Draft |
+| FLOW-001 | FR | Protected separately distributed engine, activated by validated licence key; exact mechanism deferred. | ADR-001, MC-010 | TBD | TBD | TC-FLOW-001 | None | Draft |
 | FLOW-002 | FR | Preserve independent dewpoint protection, sensor validation, emitter isolation and plant shutdown interlocks. | TBD | TBD | TBD | TC-FLOW-002 | None | Draft |
 | FLOW-003 | FR | Shared heating/cooling/DHW arbitration; inhibit cooling if prerequisites not met. | TBD | TBD | TBD | TC-FLOW-003 | None | Draft |
 | HOL-001 | FR | Departure and return date/time. | TBD | TBD | TBD | TC-HOL-001 | None | Draft |
@@ -72,8 +72,8 @@ The owner agreed to establish the RTM. Individual requirement approval and numer
 | UI-002 | FR | Discover equipment, validate capabilities and offer reuse of existing configuration. | TBD | TBD | TBD | TC-UI-002 | None | Draft |
 | PR-005 | NFR | Responsive mobile/tablet/desktop | TBD | TBD | TBD | TC-PR-005 | None | Draft |
 | PR-009 | NFR | Persistent configuration and restart recovery | TBD | TBD | TBD | TC-PR-009 | None | Draft |
-| PR-010 | NFR | Independent module fault handling | TBD | TBD | TBD | TC-PR-010 | None | Draft |
-| PR-011 | NFR | Central equipment control ownership | TBD | TBD | TBD | TC-PR-011 | None | Draft |
+| PR-010 | NFR | Independent module fault handling | MC-004, MC-005 | TBD | TBD | TC-PR-010 | None | Draft |
+| PR-011 | NFR | Central equipment control ownership | ARC-05, MC-004, MC-005 | TBD | TBD | TC-PR-011 | None | Draft |
 | PR-012 | NFR | No mandatory cloud dependency for normal operation | TBD | TBD | TBD | TC-PR-012 | None | Draft |
 | PR-015 | NFR | Compatibility with documented supported HA versions | TBD | TBD | TBD | TC-PR-015 | None | Draft |
 | SCH-008 | NFR | Recover missed transitions | TBD | TBD | TBD | TC-SCH-008 | None | Draft |
@@ -86,7 +86,7 @@ The owner agreed to establish the RTM. Individual requirement approval and numer
 | DHW-009 | NFR | Protect manufacturer disinfection | TBD | TBD | TBD | TC-DHW-009 | None | Draft |
 | DHW-014 | NFR | Safe communication recovery | TBD | TBD | TBD | TC-DHW-014 | None | Draft |
 | DHW-015 | NFR | Prevent competing DHW control | TBD | TBD | TBD | TC-DHW-015 | None | Draft |
-| FLOW-004 | NFR | Licence or frontend failure must not compromise safety; safe transition on loss of entitlement. | TBD | TBD | TBD | TC-FLOW-004 | None | Draft |
+| FLOW-004 | NFR | Licence or frontend failure must not compromise safety; safe transition on loss of entitlement. | MC-006, MC-010 | TBD | TBD | TC-FLOW-004 | None | Draft |
 | FLOW-005 | NFR | Virtual fault-injection testing before live cooling. | TBD | TBD | TBD | TC-FLOW-005 | None | Draft |
 | SAFE-001 | NFR | No physical writes in simulation, monitor-only or shadow mode. | TBD | TBD | TBD | TC-SAFE-001 | None | Draft |
 | SAFE-002 | NFR | Explicit activation and verified ownership before physical writes. | TBD | TBD | TBD | TC-SAFE-002 | None | Draft |
@@ -113,6 +113,17 @@ The owner agreed to establish the RTM. Individual requirement approval and numer
 | NFR-004 | NFR | No claim of safety certification or universal compatibility. | TBD | TBD | TBD | TC-NFR-004 | None | Draft |
 | NFR-005 | NFR | Proposed diagnostic retention 30 days and cap 50 MB; verify age/size rotation and purge isolation. Rate-limit repeated messages (LOG-004); redact exports (LOG-007); logging failures must not block safety (LOG-006). | TBD | TBD | TBD | TC-NFR-005 | None | Draft |
 | NFR-006 | NFR | Performance, responsiveness, supported HA versions, recovery times, scale, security/access and resource budgets require measurable acceptance targets before implementation. No unapproved numeric targets assumed. | TBD | TBD | TBD | TC-NFR-006 | None | Draft |
+| MC-001 | NFR | Modules packaged as separate HA integrations depending on Core; no copies of Core services | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-001 | None | Draft |
+| MC-002 | NFR | Versioned contract; incompatible modules inactive with repair issue and no physical writes | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-002 | None | Draft |
+| MC-003 | NFR | Atomic validated module registration manifest | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-003 | None | Draft |
+| MC-004 | NFR | Controllers return typed intents only; exception/timeout isolation | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-004 | None | Draft |
+| MC-005 | NFR | Core-enforced ownership, operating modes and safe release on disable/uninstall/upgrade/crash | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-005 | None | Draft |
+| MC-006 | NFR | Module safety rules enforced by Core independently of module presence and licence | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-006 | None | Draft |
+| MC-007 | NFR | Single Core panel; module views loaded only when enabled and compatible | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-007 | None | Draft |
+| MC-008 | NFR | Module reason codes and diagnostics in shared bounded store | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-008 | None | Draft |
+| MC-009 | NFR | Namespaced versioned module persistence; safety state never deleted by module removal | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-009 | None | Draft |
+| MC-010 | NFR | Entitlement affects module controller only; never Core safety | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-010 | None | Draft |
+| MC-011 | NFR | Reference test module and contract conformance tests in every module CI | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-011 | None | Draft |
 
 ## Lifecycle
 Draft → Approved → Designed → Implemented → Verified → Accepted. Failed or blocked verification must be recorded and resolved before acceptance. Changes require impact review and regression testing. No requirement may be marked accepted without evidence and owner approval.

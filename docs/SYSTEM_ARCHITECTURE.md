@@ -1,13 +1,13 @@
 # ZEAL-002 — System Architecture Specification
-Version 0.1 | 2026-11-25 | Draft for owner approval
+Version 0.2 | 2026-11-28 | Draft for owner approval
 Dependencies: ZEAL-001-FR/NFR v0.3 and RTM. No implementation or physical control authorized.
 
 ## ARC-01 — Deployment and boundaries
-Proposed single local Home Assistant custom integration with responsive frontend, asynchronous backend and optional edition controllers. Integration domain, frontend framework and packaging remain open. Each HA installation is independent. No mandatory cloud dependency. Frontend uses authenticated HA interfaces; backend validates authorization, input and operating mode. UI never issues equipment service calls directly.
-Trace: PR-001–005, PR-012, PR-015, UI-001, NFR-001/006.
+ZEAL Core is a local Home Assistant custom integration (domain `zeal`) with responsive frontend and asynchronous backend. Editions are delivered as separately installable module integrations (`zeal_dhw`, `zeal_heat`, `zeal_flow`, later `zeal_dry`) that depend on Core and integrate only through the versioned Module Contract (ZEAL-018); see [ADR-001](adr/ADR-001-core-and-installable-modules.md). Standalone climate scheduling is a Core feature. Frontend framework remains open. Each HA installation is independent. No mandatory cloud dependency. Frontend uses authenticated HA interfaces; backend validates authorization, input and operating mode. UI never issues equipment service calls directly.
+Trace: PR-001–005, PR-012, PR-015, UI-001, NFR-001/006, MC-001–011.
 
 ## ARC-02 — Shared services
-Configuration/edition registry, scheduling, holiday, overrides, occupancy, energy/tariffs, diagnostics, licensing, equipment registry, arbitration and safety. Controllers consume immutable state snapshots and publish typed intents, not HA service calls. Shared scheduler is available even without Schedule edition. Each module has independent lifecycle, subscriptions, bounded queues and fault handling; disable cancels pending intents and safely releases ownership. Shared safety service failure inhibits affected normal writes.
+Configuration/edition registry, scheduling, holiday, overrides, occupancy, energy/tariffs, diagnostics, licensing, equipment registry, arbitration and safety. All shared services reside in Core. Module controllers consume immutable state snapshots and publish typed intents, not HA service calls (MC-004). Safety rules required by module equipment are enforced by Core's safety service independently of module presence or licence (MC-006). Shared scheduler is available even without Schedule edition. Each module has independent lifecycle, subscriptions, bounded queues and fault handling; disable cancels pending intents and safely releases ownership. Shared safety service failure inhibits affected normal writes.
 Trace: PR-002–011, SCH-001–014, HOL-001–010, OVR-001–010, HEAT-001–006.
 
 ## ARC-03 — Equipment topology
@@ -43,7 +43,8 @@ Unit tests, virtual house and fault injection, integration tests against HA, UI 
 Trace: SAFE-007/008, FLOW-005, HEAT-006, NFR-003/004/006.
 
 ## Open decisions
-Integration domain and frontend technology; existing code reuse; supported HA versions; performance and scale targets; authorization model; storage implementation; device capability contract; exact arbitration, DST and override priority; per-device safe states and safety response deadlines; DHW disinfection evidence; FLOW licensing; migration tooling. No safety certification or universal compatibility claimed.
+Frontend technology; existing code reuse; supported HA versions; performance and scale targets; authorization model; storage implementation; device capability contract; exact arbitration, DST and override priority; per-device safe states and safety response deadlines; DHW disinfection evidence; FLOW licensing; migration tooling. No safety certification or universal compatibility claimed.
 
 ## Revision history
 0.1 Initial architecture proposal.
+0.2 ARC-01/ARC-02 revised for Core plus separately installable modules (ADR-001, ZEAL-018). Draft pending owner approval.
