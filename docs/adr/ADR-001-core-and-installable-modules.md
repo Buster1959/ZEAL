@@ -1,7 +1,7 @@
 # ADR-001 — ZEAL Core and separately installable modules
-Version 0.1 | 2026-11-28 | Status: Proposed — draft for owner approval
+Version 0.1 | 2026-11-28 | Status: Accepted — owner approved 2026-11-28
 Supersedes in part: ZEAL-002 ARC-01 v0.1 (single integration with optional edition controllers); PR-001/PR-002 wording in ZEAL-001-FR v0.3.
-No implementation, migration or physical control authorized by this record.
+Approval covers the architecture decision only. No implementation, migration or physical control authorized by this record.
 
 ## Context
 ZEAL-002 v0.1 proposed one Home Assistant custom integration containing all editions (Schedule, DHW, Heat, FLOW, later Dry), enabled from within. Owner direction (2026-11-28): a master ZEAL Core containing the main code, with separately installable modules (Heat, DHW, Flow, Dry, …) that end users enable/install and that use ZEAL Core.

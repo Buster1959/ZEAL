@@ -113,17 +113,17 @@ The owner agreed to establish the RTM. Individual requirement approval and numer
 | NFR-004 | NFR | No claim of safety certification or universal compatibility. | TBD | TBD | TBD | TC-NFR-004 | None | Draft |
 | NFR-005 | NFR | Proposed diagnostic retention 30 days and cap 50 MB; verify age/size rotation and purge isolation. Rate-limit repeated messages (LOG-004); redact exports (LOG-007); logging failures must not block safety (LOG-006). | TBD | TBD | TBD | TC-NFR-005 | None | Draft |
 | NFR-006 | NFR | Performance, responsiveness, supported HA versions, recovery times, scale, security/access and resource budgets require measurable acceptance targets before implementation. No unapproved numeric targets assumed. | TBD | TBD | TBD | TC-NFR-006 | None | Draft |
-| MC-001 | NFR | Modules packaged as separate HA integrations depending on Core; no copies of Core services | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-001 | None | Draft |
-| MC-002 | NFR | Versioned contract; incompatible modules inactive with repair issue and no physical writes | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-002 | None | Draft |
-| MC-003 | NFR | Atomic validated module registration manifest | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-003 | None | Draft |
-| MC-004 | NFR | Controllers return typed intents only; exception/timeout isolation | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-004 | None | Draft |
-| MC-005 | NFR | Core-enforced ownership, operating modes and safe release on disable/uninstall/upgrade/crash | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-005 | None | Draft |
-| MC-006 | NFR | Module safety rules enforced by Core independently of module presence and licence | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-006 | None | Draft |
-| MC-007 | NFR | Single Core panel; module views loaded only when enabled and compatible | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-007 | None | Draft |
-| MC-008 | NFR | Module reason codes and diagnostics in shared bounded store | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-008 | None | Draft |
-| MC-009 | NFR | Namespaced versioned module persistence; safety state never deleted by module removal | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-009 | None | Draft |
-| MC-010 | NFR | Entitlement affects module controller only; never Core safety | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-010 | None | Draft |
-| MC-011 | NFR | Reference test module and contract conformance tests in every module CI | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-011 | None | Draft |
+| MC-001 | NFR | Modules packaged as separate HA integrations depending on Core; no copies of Core services | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-001 | None | Approved |
+| MC-002 | NFR | Versioned contract; incompatible modules inactive with repair issue and no physical writes | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-002 | None | Approved |
+| MC-003 | NFR | Atomic validated module registration manifest | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-003 | None | Approved |
+| MC-004 | NFR | Controllers return typed intents only; exception/timeout isolation | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-004 | None | Approved |
+| MC-005 | NFR | Core-enforced ownership, operating modes and safe release on disable/uninstall/upgrade/crash | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-005 | None | Approved |
+| MC-006 | NFR | Module safety rules enforced by Core independently of module presence and licence | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-006 | None | Approved |
+| MC-007 | NFR | Single Core panel; module views loaded only when enabled and compatible | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-007 | None | Approved |
+| MC-008 | NFR | Module reason codes and diagnostics in shared bounded store | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-008 | None | Approved |
+| MC-009 | NFR | Namespaced versioned module persistence; safety state never deleted by module removal | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-009 | None | Approved |
+| MC-010 | NFR | Entitlement affects module controller only; never Core safety | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-010 | None | Approved |
+| MC-011 | NFR | Reference test module and contract conformance tests in every module CI | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-011 | None | Approved |
 
 ## Lifecycle
 Draft → Approved → Designed → Implemented → Verified → Accepted. Failed or blocked verification must be recorded and resolved before acceptance. Changes require impact review and regression testing. No requirement may be marked accepted without evidence and owner approval.

@@ -1,5 +1,5 @@
 # ZEAL-018 — Module Contract Specification
-Version 0.1 | 2026-11-28 | Draft for owner approval
+Version 0.1 | 2026-11-28 | Owner approved 2026-11-28; API signatures and open decisions remain to be specified
 Basis: ADR-001, ZEAL-002, ZEAL-005, ZEAL-007, ZEAL-014, ZEAL-015. Defines how separately installed modules (DHW, Heat, Flow, Dry) integrate with ZEAL Core. No implementation or physical control authorized.
 
 ## MC-001 — Packaging

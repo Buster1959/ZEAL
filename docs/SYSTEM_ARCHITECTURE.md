@@ -47,4 +47,4 @@ Frontend technology; existing code reuse; supported HA versions; performance and
 
 ## Revision history
 0.1 Initial architecture proposal.
-0.2 ARC-01/ARC-02 revised for Core plus separately installable modules (ADR-001, ZEAL-018). Draft pending owner approval.
+0.2 ARC-01/ARC-02 revised for Core plus separately installable modules (ADR-001, ZEAL-018). ARC-01/ARC-02 revision owner approved 2026-11-28; other sections remain draft.
