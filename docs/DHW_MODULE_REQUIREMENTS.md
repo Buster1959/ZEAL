@@ -1,5 +1,5 @@
 # ZEAL-019 — DHW Module Requirements
-Version 0.1 | 2026-11-30 | Draft for owner approval
+Version 0.1 | 2026-11-30 | Owner approved 2026-11-30 (requirements and design direction; no implementation or physical control authorized)
 Module: `zeal_dhw` (ADR-001). Basis: DHW-001–015, ZEAL-005, ZEAL-007 SCHD-009, ZEAL-016, ZEAL-017 ADHW, ZEAL-018. First plug-in module. No implementation or physical control authorized.
 
 ## 1. Objectives
@@ -62,5 +62,6 @@ Controller hysteresis value (unknown — observe read-only; evidence ≥6 K); wh
 
 ## Revision history
 0.1 Initial draft from owner review of existing automation and three days of read-only evidence.
+0.1c Owner approved 2026-11-30.
 0.1b Tariff fixed as working estimate (E.ON Next Drive Smart, 6.5p 00:00–06:00 / 34.322p day); removed from open questions.
 0.1a Added installer design specification and owner answers: no TMV (52 °C routine cap), hysteresis unknown, legionella and bath volume assumptions.
