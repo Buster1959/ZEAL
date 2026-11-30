@@ -1,0 +1,62 @@
+# ZEAL-019 — DHW Module Requirements
+Version 0.1 | 2026-11-30 | Draft for owner approval
+Module: `zeal_dhw` (ADR-001). Basis: DHW-001–015, ZEAL-005, ZEAL-007 SCHD-009, ZEAL-016, ZEAL-017 ADHW, ZEAL-018. First plug-in module. No implementation or physical control authorized.
+
+## 1. Objectives
+1. Use the cheapest energy that meets demand: heat stored water mainly in off-peak periods (owner point a).
+2. Bath-ready: water at the configured delivered temperature and volume for the evening bath, nominally 16:00–19:00 (owner point b).
+3. Daytime usability: always hot enough for a shower or washing up (owner point c).
+4. Do not compete with space heating at times rooms need to change temperature (owner direction 2026-11-30).
+5. Safety and hygiene independent of optimisation (SFT-013/014, ADHW-007).
+
+## 2. Reference installation evidence (owner's system, 27–30 Nov 2026, read-only)
+Evidence for design only; not universal values.
+- Heat source: Vaillant aroTHERM plus via HA integration; DHW and space heating share the heat pump. Cylinder Vaillant VIH RW GB 250 BES: actual 236.3 L, EN 12897 usable 211 L, standing loss 1.41 kWh/24 h (rated), ≈0.27 kWh per °C whole cylinder. Coil reheat figures (40.7 kW) are boiler-rated and not applicable; observed heat-pump charge ≈6 kW (34→43 °C in 25 min).
+- Water heater: `water_heater.domestic_hot_water_0`, modes Manual / Time Controlled / Off / Cylinder Boost, 35–70 °C, currently Manual; legionella "temperature reached" reported unknown.
+- Existing automation: 00:01 48 °C, 06:01 standard, 16:01 evening, 19:01 standard; season from `sensor.season`.
+- Findings:
+  - F1 No DHW charge occurred overnight on any of three nights; all charges were daytime (Sat 19:28, Sun 17:04 and 18:12, Mon 16:02). Raising the setpoint did not start a charge; the controller reheat hysteresis appears ≥6 K.
+  - F2 Setpoint 40 °C allowed the cylinder to fall to ≈34 °C before reheat (Mon ≈12:00–16:00).
+  - F3 `sensor.season` reported autumn on 30 Nov (astronomical season), selecting summer/autumn targets in late November.
+  - F4 Evening draws reduced the cylinder sensor to 31–33 °C, followed by peak-time reheats.
+  - F5 Overnight loss ≈0.1 °C/h (consistent with rated standing loss); daytime decline ≈1 °C/h attributed to use. No secondary circulation pump is installed although the controller exposes a circulation time programme (owner confirmed).
+  - F6 Integration unavailable briefly twice; fixed-time automation does not recover a missed transition.
+  - F7 DHW energy and efficiency sensors unavailable; DHW cost cannot currently be measured.
+  - F8 DHW charges at 17:04 and 18:12 coincided with the evening space-heating period.
+- Tariff (provisional; supplier change in progress): example E.ON Next Drive Smart, off-peak 00:00–06:00 6.5p/kWh, day ≈34p/kWh (published 28 Oct 2026, region-dependent). Tariff is configuration, not code.
+
+## 3. Requirements
+| ID | Requirement |
+|---|---|
+| DHWM-001 | Tariff-aware charging: plan charges by estimated cost per kWh of stored heat (unit price ÷ estimated heat-pump efficiency at the forecast outdoor temperature and target), preferring configured off-peak windows and avoiding configured peak windows. Missing tariff or efficiency data falls back to configured fixed windows. |
+| DHWM-002 | Charge mechanism: a setpoint change alone is not assumed to start a charge. Use a capability-verified mechanism (e.g. Cylinder Boost mode or boost switch) through the Core gateway, confirm the charge started and finished, and record the outcome. Mechanism and its side effects must be evidenced per equipment model (ZEAL-014) before active use. |
+| DHWM-003 | Daytime comfort floor: configurable minimum usable stored temperature (proposed default 42 °C for review). Effective standing setpoint = floor + controller reheat hysteresis (declared at setup, then observed). The UI shows the floor, not the raw setpoint. |
+| DHWM-004 | Bath / event readiness: user sets one or more daily events (time, delivered temperature, volume; default bath 16:00–19:00 window, 40 °C at tap, 120 L, owner to confirm). Compute required stored temperature from cylinder volume, estimated mains inlet temperature (seasonal table or outdoor proxy, labelled estimate), configurable pipe-loss allowance and expected other use. Plan the charge so the target is met at event start; report "ready / at risk / not ready" with reasons. |
+| DHWM-005 | Space-heating coordination: where DHW and space heating share a heat source, a DHW charge interrupts space heating. DHW plans charges outside Heat-declared warm-up and comfort-change windows (via proposed MC-012), and outside configured protected periods when no Heat module is installed. Exceptions: stored temperature below the safety/comfort floor, or hygiene cycle due, which take priority after a configurable maximum deferral. Default priority order: safety and hygiene > DHW floor > space-heating comfort change > DHW optimisation. Arbitration is performed by Core (SYS-004, ARC-05). |
+| DHWM-006 | Secondary circulation: setup asks whether a secondary hot-water circulation (return) loop with pump exists. A controller-exposed circulation programme is not evidence a pump is fitted. If absent, ignore circulation programmes. If present, offer usage-aligned circulation schedules and include loop loss in planning. Show the guidance text in §4. |
+| DHWM-007 | Seasons: seasonal targets use configurable meteorological seasons or outdoor-temperature bands; never rely solely on astronomical seasons. Weather compensation per ADHW-003 optional. |
+| DHWM-008 | Hygiene cycle: configurable periodic high-temperature cycle, scheduled in off-peak by default, with status, last completion and overdue alert; catch-up after holiday (HOL-003/010). Respect and observe the manufacturer function; do not duplicate or disable it without evidence (SFT-013). Storage above a configurable scald threshold requires recorded confirmation of a thermostatic mixing valve on relevant outlets. |
+| DHWM-009 | Away / holiday: optional link to Core holiday and occupancy (presence, alarm state); reduced target while away within hygiene constraints; plan return reheat to meet the first event after return. |
+| DHWM-010 | Reconciliation: recompute desired state on startup, integration recovery, tariff/schedule edits and missed transitions; never replay stale commands (SCH-008, SCHD-007). |
+| DHWM-011 | Measurement: report DHW energy, cost and efficiency from equipment sensors where available; otherwise estimate heat from temperature rise × cylinder capacity and label as estimate. Unavailable sensors are reported, not treated as zero. |
+| DHWM-012 | Comfort feedback: optional "too cold / just right / too hot" after an event; bounded adjustment proposals for user approval (ADHW-006). |
+| DHWM-013 | Monitor and shadow first: compare planned charges with actual behaviour of the existing automation before any active trial (DHW-012, SAFE-001). |
+
+## 4. Setup questions (installer flow)
+Cylinder model or volume and standing loss; heat source and whether it also provides space heating; controller reheat hysteresis (or "unknown — observe"); manufacturer hygiene/legionella function setting; thermostatic mixing valve fitted (yes/no/unknown); typical bath volume and preferred time; tariff windows and rates; **secondary circulation loop**.
+
+Guidance text for secondary circulation (user-facing):
+> Some homes have a small pump that keeps hot water moving in a loop between the cylinder and the taps, so hot water arrives instantly. It uses energy all the time it runs. Your controller may show a "circulation" timer even if no pump is fitted.
+> To check: (1) at the cylinder, look for a small pump (often Grundfos or Wilo) on a pipe that returns into the cylinder, usually lower down; (2) after a few hours without hot water use, open the hot tap furthest from the cylinder — if it runs hot within a few seconds, you probably have a loop. If unsure, choose "Not sure" and ZEAL will treat it as not fitted and not control any circulation timer.
+
+## 5. Interface
+Everyday: readiness card ("Bath ready at 17:30 ✓" / at-risk reason), stored and estimated delivered temperature, estimated usable volume, next charge and reason, today's DHW cost (measured or estimated), active boosts/holiday. Quick actions: Boost now, Extra bath tonight, bath time for today, Away until. Feedback after events. Alerts: not ready by event, hygiene overdue, equipment unavailable, forced daytime/peak charge. Installer: floor, hysteresis, maximum temperature, tariff windows, protected periods, circulation, hygiene, scald confirmation. Contextual Diagnose on readiness and charge decisions (ZEAL-015).
+
+## 6. Proposed contract change
+Space-heating coordination requires modules to publish forward demand plans, not only current intents. Proposed MC-012 added to ZEAL-018 as draft pending approval.
+
+## 7. Open questions
+Thermostatic mixing valve fitted; controller hysteresis value; whether manufacturer legionella protection is deliberately disabled; typical bath volume; final tariff after supplier dispute; Cylinder Boost behaviour and side effects (observe read-only first); mains inlet temperature source; default floor and scald thresholds.
+
+## Revision history
+0.1 Initial draft from owner review of existing automation and three days of read-only evidence.
