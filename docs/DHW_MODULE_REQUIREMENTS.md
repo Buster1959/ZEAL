@@ -25,7 +25,7 @@ Evidence for design only; not universal values.
   - F6 Integration unavailable briefly twice; fixed-time automation does not recover a missed transition.
   - F7 DHW energy and efficiency sensors unavailable; DHW cost cannot currently be measured.
   - F8 DHW charges at 17:04 and 18:12 coincided with the evening space-heating period.
-- Tariff (provisional; supplier change in progress): example E.ON Next Drive Smart, off-peak 00:00–06:00 6.5p/kWh, day ≈34p/kWh (published 28 Oct 2026, region-dependent). Tariff is configuration, not code.
+- Tariff — working estimate (owner decision 2026-11-30; final tariff unresolved and not to block design): E.ON Next Drive Smart as published 28 Oct 2026, off-peak 00:00–06:00 6.5p/kWh, day 34.322p/kWh; no separate peak band, but 16:00–19:00 is treated as a protected period because of bath demand and space heating. Tariff is configuration, not code; replace when confirmed.
 
 ## 3. Requirements
 | ID | Requirement |
@@ -58,8 +58,9 @@ Everyday: readiness card ("Bath ready at 17:30 ✓" / at-risk reason), stored an
 Space-heating coordination requires modules to publish forward demand plans, not only current intents. Proposed MC-012 added to ZEAL-018 as draft pending approval.
 
 ## 7. Open questions
-Controller hysteresis value (unknown — observe read-only; evidence ≥6 K); whether manufacturer legionella protection is deliberately disabled (unknown — assume unknown, observe read-only, do not change); typical bath volume (assumed 120 L); final tariff after supplier dispute; Cylinder Boost behaviour and side effects (observe read-only first); mains inlet temperature source; default floor and scald thresholds.
+Controller hysteresis value (unknown — observe read-only; evidence ≥6 K); whether manufacturer legionella protection is deliberately disabled (unknown — assume unknown, observe read-only, do not change); typical bath volume (assumed 120 L); Cylinder Boost behaviour and side effects (observe read-only first); mains inlet temperature source; default floor and scald thresholds.
 
 ## Revision history
 0.1 Initial draft from owner review of existing automation and three days of read-only evidence.
+0.1b Tariff fixed as working estimate (E.ON Next Drive Smart, 6.5p 00:00–06:00 / 34.322p day); removed from open questions.
 0.1a Added installer design specification and owner answers: no TMV (52 °C routine cap), hysteresis unknown, legionella and bath volume assumptions.
