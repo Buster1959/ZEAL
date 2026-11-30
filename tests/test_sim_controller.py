@@ -1,0 +1,108 @@
+"""Pure controller tests for the reference module using the contract test kit."""
+from __future__ import annotations
+
+from datetime import datetime, timedelta
+from zoneinfo import ZoneInfo
+
+import pytest
+
+from custom_components.zeal.contract import Charge, PlanKind, PriorityClass, StatusState
+from custom_components.zeal.contract.testing import SnapshotBuilder, assert_valid_result
+from custom_components.zeal_sim.controller import EQUIPMENT_ID, SimHotWaterController
+
+LONDON = ZoneInfo("Europe/London")
+
+
+def at(h: int, m: int = 0) -> datetime:
+    return datetime(2026, 12, 1, h, m, tzinfo=LONDON)
+
+
+def off_peak(now: datetime) -> SnapshotBuilder:
+    start = now.replace(hour=0, minute=0)
+    return SnapshotBuilder(now).tariff(0.065, (start, start + timedelta(hours=6), 0.065))
+
+
+def day(now: datetime) -> SnapshotBuilder:
+    tomorrow = now.replace(hour=0, minute=0) + timedelta(days=1)
+    return SnapshotBuilder(now).tariff(0.34322, (tomorrow, tomorrow + timedelta(hours=6), 0.065))
+
+
+@pytest.fixture
+def controller():
+    return SimHotWaterController({})
+
+
+def test_charges_to_storage_target_off_peak(controller):
+    snap = off_peak(at(1)).equipment(EQUIPMENT_ID, temperature=44.0).build()
+    result = controller.evaluate(snap)
+    assert_valid_result(result, "sim")
+    (intent,) = result.intents
+    assert intent.action == Charge(True, 52.0)
+    assert intent.priority_class is PriorityClass.OPTIMISATION
+    assert intent.reason_codes == ("sim.charge.off_peak",)
+
+
+def test_respects_core_safety_limit(controller):
+    snap = (off_peak(at(1)).equipment(EQUIPMENT_ID, temperature=40.0)
+            .safety_limit(EQUIPMENT_ID, max_temperature=48.0).build())
+    (intent,) = controller.evaluate(snap).intents
+    assert intent.action == Charge(True, 48.0)
+
+
+def test_no_daytime_charge_when_bath_projected_ready(controller):
+    # 15:00 at 50 °C: 2.5 h of typical use left -> ~48 °C at bath time.
+    snap = day(at(15)).equipment(EQUIPMENT_ID, temperature=50.0).build()
+    result = controller.evaluate(snap)
+    assert result.intents == ()
+    bath = next(i for i in result.status.items if i.item_id == "bath")
+    assert bath.state is StatusState.OK
+
+
+def test_morning_at_risk_is_reported_but_waits_for_topup_window(controller):
+    # 10:00 at 51 °C: typical daytime use projects ~45 °C at 17:30 (evidence:
+    # ~7 °C/day). Reported at risk, but no day-rate charge before 12:00.
+    result = controller.evaluate(day(at(10)).equipment(EQUIPMENT_ID, temperature=51.0).build())
+    assert result.intents == ()
+    bath = next(i for i in result.status.items if i.item_id == "bath")
+    assert bath.state is StatusState.AT_RISK
+
+
+def test_afternoon_topup_when_bath_at_risk(controller):
+    snap = day(at(13)).equipment(EQUIPMENT_ID, temperature=45.0).build()
+    result = controller.evaluate(snap)
+    (intent,) = result.intents
+    assert intent.reason_codes == ("sim.charge.bath_topup",)
+    assert intent.priority_class is PriorityClass.COMFORT
+
+
+def test_no_optimisation_charge_in_protected_period(controller):
+    snap = day(at(17)).equipment(EQUIPMENT_ID, temperature=44.0, charging=True).build()
+    (intent,) = controller.evaluate(snap).intents
+    assert intent.action == Charge(False)
+    assert intent.reason_codes == ("sim.charge.stop_protected",)
+
+
+def test_floor_charge_overrides_protected_period(controller):
+    snap = day(at(17)).equipment(EQUIPMENT_ID, temperature=36.0).build()
+    (intent,) = controller.evaluate(snap).intents
+    assert intent.priority_class is PriorityClass.COMFORT_FLOOR
+    assert intent.reason_codes == ("sim.charge.below_floor",)
+
+
+def test_publishes_protected_and_preferred_plan(controller):
+    result = controller.evaluate(day(at(10)).equipment(EQUIPMENT_ID, temperature=50.0).build())
+    (plan,) = result.plans
+    kinds = [w.kind for w in plan.windows]
+    assert PlanKind.PROTECTED in kinds and PlanKind.PREFERRED in kinds
+
+
+def test_unavailable_equipment_reports_unknown_without_intents(controller):
+    snap = day(at(10)).equipment(EQUIPMENT_ID, available=False, temperature=50.0).build()
+    result = controller.evaluate(snap)
+    assert result.intents == ()
+    assert result.status.items[0].state is StatusState.UNKNOWN
+
+
+def test_rejects_invalid_configuration():
+    with pytest.raises(ValueError):
+        SimHotWaterController({"comfort_floor": 55, "storage_target": 52})

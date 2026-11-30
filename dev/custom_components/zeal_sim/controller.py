@@ -1,0 +1,131 @@
+"""Simulated hot-water controller — pure, no Home Assistant imports (IF-005, IF-012).
+
+Exercises the contract with ZEAL-019 behaviour in simplified form:
+off-peak charging to the storage target, a daytime comfort floor, bath
+readiness with an early-afternoon top-up, and protected periods published as a
+demand plan. Not the DHW module; a reference for the contract only.
+"""
+from __future__ import annotations
+
+from collections.abc import Mapping
+from datetime import datetime, time, timedelta
+from typing import Any
+from zoneinfo import ZoneInfo
+
+from custom_components.zeal.contract import (
+    Charge,
+    ControllerResult,
+    DemandPlan,
+    Intent,
+    ModuleStatus,
+    PlanKind,
+    PlanWindow,
+    PriorityClass,
+    Snapshot,
+    StatusItem,
+    StatusState,
+)
+
+EQUIPMENT_ID = "sim.water_heater"
+PLANT_ID = "plant.sim_heat_pump"
+
+DEFAULTS: dict[str, Any] = {
+    "storage_target": 52.0,       # installer design temperature (ZEAL-019)
+    "comfort_floor": 42.0,
+    "bath_time": "17:30",
+    "bath_required": 46.0,        # stored temperature needed at bath start
+    "expected_daytime_drop": 7.0,  # °C use between morning and bath (evidence)
+    "topup_after": "12:00",
+    "protected_start": "16:00",
+    "protected_end": "19:00",
+    "floor_hysteresis": 3.0,
+}
+
+
+class SimHotWaterController:
+    def __init__(self, config: Mapping[str, Any]) -> None:
+        values = {**DEFAULTS, **dict(config)}
+        self.storage_target = float(values["storage_target"])
+        self.comfort_floor = float(values["comfort_floor"])
+        self.bath_time = time.fromisoformat(values["bath_time"])
+        self.bath_required = float(values["bath_required"])
+        self.expected_drop = float(values["expected_daytime_drop"])
+        self.topup_after = time.fromisoformat(values["topup_after"])
+        self.protected = (time.fromisoformat(values["protected_start"]),
+                          time.fromisoformat(values["protected_end"]))
+        self.floor_hysteresis = float(values["floor_hysteresis"])
+        if not 30 <= self.comfort_floor < self.storage_target <= 85:
+            raise ValueError("comfort_floor must be below storage_target")
+
+    def evaluate(self, snapshot: Snapshot) -> ControllerResult:
+        tz = ZoneInfo(snapshot.timezone)
+        now = snapshot.now
+        local = now.astimezone(tz)
+        heater = snapshot.equipment.get(EQUIPMENT_ID)
+        valid = now + timedelta(minutes=20)
+        if heater is None or not heater.available:
+            return ControllerResult(status=ModuleStatus(
+                summary="Hot water: equipment unavailable",
+                items=(StatusItem("equipment", "Water heater", StatusState.UNKNOWN,
+                                  ("sim.equipment.unavailable",)),)))
+
+        temp = float(heater.reported.get("temperature", 0))
+        charging = bool(heater.reported.get("charging"))
+        max_temp = snapshot.safety.limits.get(EQUIPMENT_ID, {}).get("max_temperature")
+        target = min(self.storage_target, max_temp) if max_temp else self.storage_target
+
+        off_peak = next((w for w in snapshot.tariff.windows
+                         if w.start <= now < w.end
+                         and snapshot.tariff.current_price is not None
+                         and w.price <= snapshot.tariff.current_price), None)
+        bath_at = datetime.combine(local.date(), self.bath_time, tz)
+        if local.time() >= self.bath_time:
+            bath_at += timedelta(days=1)
+        p_start = datetime.combine(bath_at.date(), self.protected[0], tz)
+        p_end = datetime.combine(bath_at.date(), self.protected[1], tz)
+        in_protected = p_start <= local < p_end
+        hours_to_bath = (bath_at - local).total_seconds() / 3600
+        use_share = min(1.0, max(0.0, hours_to_bath / 10.0))
+        projected = temp - self.expected_drop * use_share - 0.1 * hours_to_bath
+
+        intents: list[Intent] = []
+        reasons: tuple[str, ...]
+        if temp < self.comfort_floor - self.floor_hysteresis:
+            reasons = ("sim.charge.below_floor",)
+            intents.append(Intent(EQUIPMENT_ID, Charge(True, self.comfort_floor + 2),
+                                  PriorityClass.COMFORT_FLOOR, valid, reasons))
+        elif off_peak is not None and temp < target - 1:
+            reasons = ("sim.charge.off_peak",)
+            intents.append(Intent(EQUIPMENT_ID, Charge(True, target),
+                                  PriorityClass.OPTIMISATION, valid, reasons))
+        elif (not in_protected and local.time() >= self.topup_after
+              and local.time() < self.protected[0] and projected < self.bath_required):
+            reasons = ("sim.charge.bath_topup",)
+            intents.append(Intent(EQUIPMENT_ID, Charge(True, target),
+                                  PriorityClass.COMFORT, valid, reasons))
+        elif charging and in_protected:
+            reasons = ("sim.charge.stop_protected",)
+            intents.append(Intent(EQUIPMENT_ID, Charge(False), PriorityClass.COMFORT, valid, reasons))
+        else:
+            reasons = ("sim.idle.satisfied",)
+
+        ready_state = StatusState.OK if projected >= self.bath_required else StatusState.AT_RISK
+        next_off_peak = next((w for w in snapshot.tariff.windows if w.start > now
+                              and snapshot.tariff.current_price is not None
+                              and w.price < (snapshot.tariff.current_price or 0)), None)
+        plans = (DemandPlan(PLANT_ID, (
+            PlanWindow(p_start, p_end, PlanKind.PROTECTED, PriorityClass.COMFORT),
+            *((PlanWindow(next_off_peak.start, next_off_peak.end, PlanKind.PREFERRED,
+                          PriorityClass.OPTIMISATION),) if next_off_peak else ()),
+        ), ("sim.plan.daily",)),)
+        status = ModuleStatus(
+            summary=f"Hot water {temp:.1f} °C",
+            items=(
+                StatusItem("bath", f"Bath ready {self.bath_time.strftime('%H:%M')}", ready_state,
+                           ("sim.readiness.projected",),
+                           f"Projected {projected:.1f} °C at bath time (needs {self.bath_required:.0f} °C)"),
+                StatusItem("charge", "Heating now" if charging else "Not heating",
+                           StatusState.OK, reasons),
+            ),
+        )
+        return ControllerResult(intents=tuple(intents), plans=plans, status=status)

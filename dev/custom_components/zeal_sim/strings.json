@@ -1,0 +1,11 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ZEAL Simulation",
+        "description": "Development-only module. Simulates a hot water cylinder to test ZEAL Core. Requires ZEAL Core to be set up first. Controls no physical equipment."
+      }
+    },
+    "abort": { "already_configured": "Already set up." }
+  }
+}

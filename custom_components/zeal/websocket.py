@@ -1,0 +1,123 @@
+"""Core WebSocket API: zeal/core/* (ZEAL-020 IF-009)."""
+from __future__ import annotations
+
+from typing import Any
+
+import voluptuous as vol
+from homeassistant.components import websocket_api
+from homeassistant.core import HomeAssistant, callback
+from homeassistant.helpers.dispatcher import async_dispatcher_connect
+
+from .const import CORE_VERSION, DOMAIN, SIGNAL_STATUS
+from .contract.reasons import CORE_REASONS
+from .contract.types import OperatingMode
+from .contract.version import CONTRACT_VERSION
+from .runtime import ALLOWED_MODES
+
+
+def _core(hass: HomeAssistant):
+    data = hass.data.get(DOMAIN) or {}
+    return data.get("core")
+
+
+@callback
+def async_register(hass: HomeAssistant) -> None:
+    for handler in (ws_info, ws_modules, ws_subscribe, ws_set_mode, ws_audit, ws_evaluate):
+        websocket_api.async_register_command(hass, handler)
+
+
+def _require_core(connection, msg, hass):
+    core = _core(hass)
+    if core is None:
+        connection.send_error(msg["id"], "not_ready", "ZEAL Core is not configured")
+    return core
+
+
+@websocket_api.websocket_command({vol.Required("type"): "zeal/core/info"})
+@callback
+def ws_info(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    core = _require_core(connection, msg, hass)
+    if core is None:
+        return
+    connection.send_result(msg["id"], {
+        "core_version": CORE_VERSION,
+        "contract_version": CONTRACT_VERSION,
+        "is_admin": connection.user.is_admin,
+        "allowed_modes": [m.value for m in ALLOWED_MODES],
+        "physical_control": False,
+        "tariff": core.config.get("tariff"),
+        "core_reasons": CORE_REASONS,
+    })
+
+
+@websocket_api.websocket_command({vol.Required("type"): "zeal/core/modules"})
+@callback
+def ws_modules(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    core = _require_core(connection, msg, hass)
+    if core is None:
+        return
+    connection.send_result(msg["id"], core.describe_modules(connection.user.is_admin))
+
+
+@websocket_api.websocket_command({vol.Required("type"): "zeal/core/subscribe_modules"})
+@callback
+def ws_subscribe(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    core = _require_core(connection, msg, hass)
+    if core is None:
+        return
+    is_admin = connection.user.is_admin
+
+    @callback
+    def _send() -> None:
+        connection.send_message(websocket_api.event_message(
+            msg["id"], {"modules": core.describe_modules(is_admin)}))
+
+    connection.subscriptions[msg["id"]] = async_dispatcher_connect(hass, SIGNAL_STATUS, _send)
+    connection.send_result(msg["id"])
+    _send()
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "zeal/core/set_mode",
+    vol.Required("module_id"): str,
+    vol.Required("mode"): vol.In([m.value for m in OperatingMode]),
+})
+@websocket_api.async_response
+async def ws_set_mode(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    core = _require_core(connection, msg, hass)
+    if core is None:
+        return
+    if msg["module_id"] not in core.registry.modules:
+        connection.send_error(msg["id"], "not_found", "Module not loaded")
+        return
+    try:
+        await core.async_set_mode(msg["module_id"], OperatingMode(msg["mode"]))
+    except ValueError as err:
+        connection.send_error(msg["id"], "not_allowed", str(err))
+        return
+    connection.send_result(msg["id"], {"mode": msg["mode"]})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "zeal/core/audit",
+    vol.Optional("limit", default=100): vol.All(int, vol.Range(min=1, max=500)),
+})
+@callback
+def ws_audit(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    core = _require_core(connection, msg, hass)
+    if core is None:
+        return
+    connection.send_result(msg["id"], core.audit_entries(msg["limit"]))
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required("type"): "zeal/core/evaluate"})
+@websocket_api.async_response
+async def ws_evaluate(hass: HomeAssistant, connection, msg: dict[str, Any]) -> None:
+    core = _require_core(connection, msg, hass)
+    if core is None:
+        return
+    await core.async_evaluate("manual")
+    connection.send_result(msg["id"])

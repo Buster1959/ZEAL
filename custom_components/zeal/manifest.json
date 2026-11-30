@@ -1,0 +1,14 @@
+{
+  "domain": "zeal",
+  "name": "ZEAL",
+  "codeowners": ["@Buster1959"],
+  "config_flow": true,
+  "dependencies": ["http"],
+  "documentation": "https://github.com/Buster1959/ZEAL",
+  "integration_type": "service",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Buster1959/ZEAL/issues",
+  "requirements": [],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

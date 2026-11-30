@@ -1,0 +1,103 @@
+"""End-to-end: ZEAL Core + zeal_sim installed as separate integrations."""
+from __future__ import annotations
+
+from datetime import datetime
+from zoneinfo import ZoneInfo
+
+import pytest
+from pytest_homeassistant_custom_component.common import MockConfigEntry
+
+from custom_components.zeal.const import DOMAIN
+
+LONDON = ZoneInfo("Europe/London")
+
+
+async def _client(hass, hass_ws_client, user):
+    """WebSocket client with a token minted after the clock was frozen."""
+    refresh = await hass.auth.async_create_refresh_token(user, "https://example.com/")
+    return await hass_ws_client(hass, access_token=hass.auth.async_create_access_token(refresh))
+
+
+async def _setup(hass, *, with_core=True):
+    await hass.config.async_set_time_zone("Europe/London")
+    if with_core:
+        core_entry = MockConfigEntry(domain=DOMAIN, unique_id=DOMAIN)
+        core_entry.add_to_hass(hass)
+        assert await hass.config_entries.async_setup(core_entry.entry_id)
+    sim_entry = MockConfigEntry(domain="zeal_sim", unique_id="zeal_sim")
+    sim_entry.add_to_hass(hass)
+    await hass.config_entries.async_setup(sim_entry.entry_id)
+    await hass.async_block_till_done()
+    return sim_entry
+
+
+async def test_sim_registers_and_charges_off_peak(hass, freezer, hass_ws_client, hass_admin_user):
+    freezer.move_to(datetime(2026, 12, 1, 1, 0, tzinfo=LONDON))
+    await _setup(hass)
+    core = hass.data[DOMAIN]["core"]
+    assert "sim" in core.registry.modules
+    wh = core.gateway.virtual["sim.water_heater"]
+    assert wh.charging and wh.charge_until == 52
+
+    client = await _client(hass, hass_ws_client, hass_admin_user)
+    await client.send_json({"id": 1, "type": "zeal/core/modules"})
+    (module,) = (await client.receive_json())["result"]
+    assert module["module_id"] == "sim"
+    assert {v["placement"] for v in module["views"]} == {"overview_card", "tab"}
+    assert module["views"][0]["module_url"] == "/zeal_static/sim/sim.js"
+    assert module["status"]["summary"].startswith("Hot water")
+
+
+async def test_simulated_charge_progresses_and_stops_at_cap(hass, freezer):
+    freezer.move_to(datetime(2026, 12, 1, 1, 0, tzinfo=LONDON))
+    await _setup(hass)
+    core = hass.data[DOMAIN]["core"]
+    freezer.move_to(datetime(2026, 12, 1, 3, 0, tzinfo=LONDON))
+    await core.async_evaluate("test")
+    wh = core.gateway.virtual["sim.water_heater"]
+    assert wh.temperature == pytest.approx(52, abs=0.2)
+    assert not wh.charging
+
+
+async def test_monitor_mode_via_websocket_stops_writes(hass, freezer, hass_ws_client, hass_admin_user):
+    freezer.move_to(datetime(2026, 12, 1, 1, 0, tzinfo=LONDON))
+    await _setup(hass)
+    core = hass.data[DOMAIN]["core"]
+    core.gateway.virtual["sim.water_heater"].charging = False
+    client = await _client(hass, hass_ws_client, hass_admin_user)
+    await client.send_json({"id": 1, "type": "zeal/core/set_mode", "module_id": "sim", "mode": "monitor"})
+    assert (await client.receive_json())["success"]
+    assert core.gateway.virtual["sim.water_heater"].charging is False
+    await client.send_json({"id": 2, "type": "zeal/core/set_mode", "module_id": "sim", "mode": "active"})
+    msg = await client.receive_json()
+    assert not msg["success"] and msg["error"]["code"] == "not_allowed"
+
+
+async def test_module_config_and_simulated_bath(hass, freezer, hass_ws_client, hass_admin_user):
+    freezer.move_to(datetime(2026, 12, 1, 14, 0, tzinfo=LONDON))
+    await _setup(hass)
+    core = hass.data[DOMAIN]["core"]
+    client = await _client(hass, hass_ws_client, hass_admin_user)
+    await client.send_json({"id": 1, "type": "zeal/sim/set_config", "values": {"comfort_floor": 60}})
+    msg = await client.receive_json()
+    assert not msg["success"]  # floor above storage target rejected
+    await client.send_json({"id": 2, "type": "zeal/sim/set_config", "values": {"bath_time": "18:00"}})
+    assert (await client.receive_json())["result"]["bath_time"] == "18:00"
+    before = core.gateway.virtual["sim.water_heater"].temperature
+    await client.send_json({"id": 3, "type": "zeal/sim/simulate_bath", "drop": 10})
+    assert (await client.receive_json())["success"]
+    assert core.gateway.virtual["sim.water_heater"].temperature < before - 9
+
+
+async def test_module_without_core_stays_inactive(hass):
+    entry = await _setup(hass, with_core=False)
+    assert entry.state.name in ("SETUP_RETRY", "SETUP_ERROR", "NOT_LOADED")
+
+
+async def test_unloading_module_releases_and_removes(hass, freezer):
+    freezer.move_to(datetime(2026, 12, 1, 1, 0, tzinfo=LONDON))
+    entry = await _setup(hass)
+    core = hass.data[DOMAIN]["core"]
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert "sim" not in core.registry.modules
+    assert "sim.water_heater" not in core.gateway.virtual
