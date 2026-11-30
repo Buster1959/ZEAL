@@ -1,5 +1,5 @@
 # ZEAL-020 — Module Interface Specification
-Version 0.1 | 2026-11-30 | Draft for owner approval
+Version 0.1 | 2026-11-30 | Owner approved 2026-11-30 (authorizes Core skeleton, contract package, test kit, zeal_sim and panel shell on a development HA only; no physical gateway access)
 Detailed interface for ZEAL-018 (MC-001–012). Basis: ADR-001, ZEAL-002, ZEAL-007, ZEAL-014, ZEAL-015, ZEAL-019, and the existing ZEAL-Heat implementation (v0.16.5) where proven patterns are reused. No implementation or physical control authorized.
 
 ## IF-001 — Contract package
@@ -100,4 +100,5 @@ Final snapshot field list per module; controller time budget; reconciliation int
 
 ## Revision history
 0.1 Initial interface specification.
+0.1b Owner approved 2026-11-30.
 0.1a Navigation model: module switcher, Home overview, per-module tabs (owner decision).
