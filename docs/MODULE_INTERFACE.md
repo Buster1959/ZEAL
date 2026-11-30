@@ -87,13 +87,17 @@ Core stores `zeal.core.*`, and per module `zeal.module.<id>.config` and `zeal.mo
 ## IF-013 — UI evolution from ZEAL-Heat (owner guidance 2026-11-30)
 Owner direction: preserve the investment in the ZEAL-Heat interface and make improvements the owner would clearly accept; ask first otherwise.
 Adopted without further approval (internal or clearly positive): split the single panel file into shell, shared components and module views; generalised schedule editor reused by DHW; consistent cards, status chips and empty/error states; readiness cards; reserved Diagnose buttons (DGN-001); versioned assets; accessibility labels retained.
-Requires owner decision before implementation:
-- D1 Top navigation with modules: proposed Overview · Quick Change · Schedule · Heating · Hot Water · Setup (Learning moves into each module's view) versus keeping today's tabs with module tabs appended.
-- D2 Overview becomes whole-home (heating demand strip plus hot-water readiness and next charge) versus module-specific overviews.
-- D3 Schedule tab shows all schedulable targets (rooms and hot water) with a selector versus separate schedules inside each module tab.
+Navigation — owner decision 2026-11-30 (resolves D1–D3):
+- A module switcher sits under the panel header: **Home · Heating · Hot Water** (one chip per installed, enabled module; later Flow, Dry). On narrow screens it is a horizontally scrollable chip row; with only one module installed it is hidden.
+- **Home** shows the whole-home Overview: one summary card per loaded module (e.g. Heating demand strip, Hot Water readiness and next charge), each opening that module. Home also holds Core-wide tabs: Overview · Setup (modules, equipment, permissions, tariffs, holiday) and the master manual override.
+- Selecting a module replaces the tab row with that module's tabs, for example Heating: Overview · Schedule · Quick Change · Learning · Setup; Hot Water: Status · Schedule · Boost & Bath · Hygiene · Setup.
+- Schedules are edited inside each module using the shared Core timeline editor (D3 → per module, same component).
+- Selection is reflected in the URL (`/zeal/<module>/<tab>`) so views can be bookmarked and Diagnose links open the right place; the last selection is remembered per browser.
+- Modules declare their tabs with `placement=tab` and their Home card with `placement=overview_card`; Core builds the switcher and tab row from the registry.
 
 ## Open decisions
-Final snapshot field list per module; controller time budget; reconciliation intervals; WebSocket permission granularity; D1–D3. Approval of this specification authorizes implementation of the Core skeleton, contract package, test kit and `zeal_sim` on a development HA installation only; no physical gateway access.
+Final snapshot field list per module; controller time budget; reconciliation intervals; WebSocket permission granularity. Approval of this specification authorizes implementation of the Core skeleton, contract package, test kit and `zeal_sim` on a development HA installation only; no physical gateway access.
 
 ## Revision history
 0.1 Initial interface specification.
+0.1a Navigation model: module switcher, Home overview, per-module tabs (owner decision).
