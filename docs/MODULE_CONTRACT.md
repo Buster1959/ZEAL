@@ -43,5 +43,8 @@ The contract makes no assumption that a module is open source. Entitlement check
 ## MC-011 — Conformance and verification
 Provide a reference simulation-only test module and a contract test kit that every module runs in CI. Tests: registration accept/reject by version; missing Core; controller exception and timeout isolation; intents only via gateway (static check for direct HA service calls in module code); ownership conflict; disable/uninstall/upgrade safe release; incompatible upgrade; module crash during active mode; licence loss; zero physical writes in read-only modes; panel shows only enabled modules.
 
+## MC-012 — Forward demand plans (owner approved 2026-11-30)
+Modules may publish forward demand plans for shared plant: time windows, required outcome, priority class, flexibility (earliest start, latest finish, maximum deferral) and reason codes. Core shares plans with other modules through snapshots and resolves conflicts on shared plant before execution, so modules can schedule around each other (e.g. DHW charges avoid Heat warm-up and comfort-change windows on a shared heat pump). Plans are advisory inputs to arbitration; safety and hygiene priorities are unchanged. Origin: ZEAL-019 DHWM-005.
+
 ## Open decisions
 Exact API signatures and snapshot schema; version support window; frontend extension mechanism and build tooling; performance budget per controller cycle; installation UX for adding modules; FLOW distribution. RTM entries MC-001–MC-011 reserved; test IDs reserved, no evidence.

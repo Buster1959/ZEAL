@@ -124,6 +124,20 @@ The owner agreed to establish the RTM. Individual requirement approval and numer
 | MC-009 | NFR | Namespaced versioned module persistence; safety state never deleted by module removal | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-009 | None | Approved |
 | MC-010 | NFR | Entitlement affects module controller only; never Core safety | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-010 | None | Approved |
 | MC-011 | NFR | Reference test module and contract conformance tests in every module CI | ZEAL-018, ADR-001 | TBD | TBD | TC-MC-011 | None | Approved |
+| MC-012 | NFR | Forward demand plans shared via Core for shared-plant coordination | ZEAL-018, ZEAL-019 | TBD | TBD | TC-MC-012 | None | Approved |
+| DHWM-001 | FR | Tariff/efficiency-aware DHW charge planning; off-peak preferred, peak avoided | ZEAL-019 | TBD | TBD | TC-DHWM-001 | None | Approved |
+| DHWM-002 | FR | Capability-verified forced charge mechanism with confirmation; setpoint alone not assumed | ZEAL-019, ZEAL-014 | TBD | TBD | TC-DHWM-002 | None | Approved |
+| DHWM-003 | FR | Daytime comfort floor; effective setpoint = floor + reheat hysteresis | ZEAL-019 | TBD | TBD | TC-DHWM-003 | None | Approved |
+| DHWM-004 | FR | Bath/event readiness from volume, mains temperature, pipe loss; ready/at-risk status | ZEAL-019, ZEAL-017 | TBD | TBD | TC-DHWM-004 | None | Approved |
+| DHWM-005 | FR | Avoid Heat warm-up/comfort-change windows on shared heat source; Core arbitration and priority order | ZEAL-019, MC-012 | TBD | TBD | TC-DHWM-005 | None | Approved |
+| DHWM-006 | FR | Ask about secondary circulation loop; controller programme is not evidence of a pump; guidance text | ZEAL-019 | TBD | TBD | TC-DHWM-006 | None | Approved |
+| DHWM-007 | FR | Meteorological or outdoor-temperature seasons, not astronomical only | ZEAL-019 | TBD | TBD | TC-DHWM-007 | None | Approved |
+| DHWM-008 | FR | Hygiene cycle off-peak with status/catch-up; TMV confirmation above scald threshold | ZEAL-019, ZEAL-005 | TBD | TBD | TC-DHWM-008 | None | Approved |
+| DHWM-009 | FR | Away/holiday link with return reheat | ZEAL-019 | TBD | TBD | TC-DHWM-009 | None | Approved |
+| DHWM-010 | NFR | Reconcile on startup/recovery/missed transitions; no stale command replay | ZEAL-019, ZEAL-007 | TBD | TBD | TC-DHWM-010 | None | Approved |
+| DHWM-011 | FR | Measured or labelled-estimate DHW energy, cost and efficiency | ZEAL-019 | TBD | TBD | TC-DHWM-011 | None | Approved |
+| DHWM-012 | FR | Comfort feedback with approved bounded adjustments | ZEAL-019, ZEAL-017 | TBD | TBD | TC-DHWM-012 | None | Approved |
+| DHWM-013 | NFR | Monitor/shadow comparison before active trial | ZEAL-019 | TBD | TBD | TC-DHWM-013 | None | Approved |
 
 ## Lifecycle
 Draft → Approved → Designed → Implemented → Verified → Accepted. Failed or blocked verification must be recorded and resolved before acceptance. Changes require impact review and regression testing. No requirement may be marked accepted without evidence and owner approval.
