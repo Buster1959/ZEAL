@@ -79,6 +79,9 @@ class RegisteredModule:
     runtime: dict[str, Any]
     status: ModuleStatus | None = None
     plans: tuple[DemandPlan, ...] = ()
+    errors: int = 0
+    timeouts: int = 0
+    consecutive_faults: int = 0
     last_error: str | None = None
     last_evaluated: datetime | None = None
     static_url: str | None = None
@@ -204,6 +207,7 @@ class ModuleRegistry:
         if module is None:
             return
         core = self._core
+        ir.async_delete_issue(core.hass, DOMAIN, f"{module_id}_controller_fault")
         if module.unsub_timer:
             module.unsub_timer()
         released = core.gateway.release(module_id)
@@ -363,7 +367,9 @@ class ZealCore:
                 items.sort(key=lambda mi: (mi[1].priority_class.rank, mi[0]))
                 winner_mid, winner = items[0]
                 for loser_mid, loser in items[1:]:
-                    self.audit(loser_mid, "intent.superseded", {"target": target,
+                    self.audit(loser_mid, "intent.superseded", {
+                               "target": target, "action": repr(loser.action),
+                               "winner": winner_mid, "priority": loser.priority_class.value,
                                "reason_codes": ["core.gateway.superseded"]})
                 self._apply(now, winner_mid, winner)
             async_dispatcher_send(self.hass, SIGNAL_STATUS)
@@ -398,11 +404,26 @@ class ZealCore:
             problem = repr(err)
         if problem:
             return self._module_fault(module, "core.module.invalid_output", problem)
+        if module.last_error:
+            self.audit(mid, "module.recovered", {})
+        if module.last_error or module.last_evaluated is None:
+            ir.async_delete_issue(self.hass, DOMAIN, f"{mid}_controller_fault")
+        module.consecutive_faults = 0
         module.last_error = None
-        module.last_evaluated = now
+        module.last_evaluated = dt_util.now()
         return result
 
     def _module_fault(self, module: RegisteredModule, code: str, detail: str) -> None:
+        if code == "core.module.timeout":
+            module.timeouts += 1
+        else:
+            module.errors += 1
+        module.consecutive_faults += 1
+        module.status = None
+        if module.last_error != code:
+            self.raise_issue(module.manifest.module_id, "controller_fault", {
+                "module": module.manifest.name, "reason": code,
+            })
         module.last_error = code
         module.plans = ()
         self.audit(module.manifest.module_id, "module.fault", {"reason_codes": [code], "detail": detail})
@@ -426,14 +447,17 @@ class ZealCore:
             return
         record = self.gateway.execute(now, module_id, current, module.mode)
         self._audit_change(module, now, target, current, record.outcome,
-                           safety_codes + list(record.reason_codes))
+                           safety_codes + list(record.reason_codes), requested=intent)
 
-    def _audit_change(self, module, now, target, intent, outcome, codes) -> None:
-        key = (repr(intent.action), outcome.value, tuple(codes))
+    def _audit_change(self, module, now, target, intent, outcome, codes, requested=None) -> None:
+        original = repr((requested or intent).action)
+        key = (original, repr(intent.action), outcome.value, module.mode, intent.priority_class,
+               tuple(intent.reason_codes), tuple(codes))
         if module.last_actions.get(target) == key:
             return
         module.last_actions[target] = key
         self.audit(module.manifest.module_id, "intent.outcome", {
+            "requested": original, "mode": module.mode.value,
             "target": target, "action": repr(intent.action), "outcome": outcome.value,
             "priority": intent.priority_class.value,
             "reason_codes": list(intent.reason_codes) + list(codes),
@@ -519,6 +543,16 @@ class ZealCore:
                 "mode": m.mode.value, "views": views,
                 "status": _jsonable(asdict(m.status)) if m.status else None,
                 "plans": [_jsonable(asdict(p)) for p in m.plans],
+                "health": ("fault" if m.last_error else
+                           "healthy" if m.last_evaluated else "pending"),
+                "available": m.last_evaluated is not None and not m.last_error,
+                **({"diagnostics": {
+                    "errors": m.errors,
+                    "timeouts": m.timeouts,
+                    "consecutive_faults": m.consecutive_faults,
+                    "equipment": sorted(eid for eid, eq in self.gateway.virtual.items()
+                                        if eq.owner == mid),
+                }} if is_admin else {}),
                 "last_error": m.last_error,
                 "last_evaluated": m.last_evaluated.isoformat() if m.last_evaluated else None,
                 "reason_codes": dict(m.manifest.reason_codes),

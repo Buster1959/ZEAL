@@ -177,7 +177,11 @@ class ZealCorePanel extends HTMLElement {
         <td><select data-mode-for="${escapeHtml(m.module_id)}" aria-label="Operating mode for ${escapeHtml(m.name)}">
           ${(this._info?.allowed_modes || []).map((mode) => `<option value="${mode}" ${mode === m.mode ? "selected" : ""}>${MODE_LABELS[mode] || mode}</option>`).join("")}
         </select></td>
-        <td>${m.last_error ? `<span class="error">${escapeHtml(this._reason(m, m.last_error))}</span>` : "OK"}</td></tr>`).join("");
+        <td><strong>${escapeHtml(m.health || "pending")}</strong>
+          ${m.last_error ? `<div class="error">${escapeHtml(this._reason(m, m.last_error))}</div>` : ""}
+          <div class="muted small">Last success ${m.last_evaluated ? escapeHtml(new Date(m.last_evaluated).toLocaleString()) : "Never"}</div>
+          ${m.diagnostics ? `<div class="small">Errors ${Number(m.diagnostics.errors)} · Timeouts ${Number(m.diagnostics.timeouts)} · Consecutive faults ${Number(m.diagnostics.consecutive_faults)}</div>
+          <div class="small">Equipment ${escapeHtml(m.diagnostics.equipment.join(", ") || "None")}</div>` : ""}</td></tr>`).join("");
     const tariff = this._info?.tariff;
     content.innerHTML = `
       <section class="card"><h3>Modules</h3>
@@ -200,7 +204,7 @@ class ZealCorePanel extends HTMLElement {
       const entries = (await this._hass.callWS({ type: "zeal/core/audit", limit: 50 })).reverse();
       box.innerHTML = entries.length ? `<ul class="audit-list">${entries.map((e) => {
         const m = this._modules.find((x) => x.module_id === e.source);
-        const reasons = (e.reason_codes || []).map((c) => this._reason(m, c)).join(" ");
+        const reasons = (e.reason_codes || []).map((c) => this._reason(m, c).replace("{mode}", e.mode || "read-only")).join(" ");
         return `<li><time>${escapeHtml(new Date(e.when).toLocaleString())}</time>
           <strong>${escapeHtml(m?.name || e.source)}</strong> ${escapeHtml(this._eventText(e))}
           ${reasons ? `<div class="muted">${escapeHtml(reasons)}</div>` : ""}</li>`;
@@ -212,7 +216,14 @@ class ZealCorePanel extends HTMLElement {
 
   _eventText(e) {
     switch (e.event) {
-      case "intent.outcome": return `${e.target}: ${e.outcome.replace("_", " ")} (${e.priority})`;
+      case "intent.outcome": {
+        const result = {confirmed: "applied in simulation", would_have: "preview only", rejected: "rejected"};
+        const change = e.requested && e.requested !== e.action ? e.requested + " → " : "";
+        return `${e.target} · ${result[e.outcome] || e.outcome} · ${change}${e.action} (${e.priority})`;
+      }
+      case "intent.superseded": return `${e.target} · superseded · ${e.action}`;
+      case "module.recovered": return "controller recovered";
+      case "module.recovery_monitor": return "started in Monitor after a settings problem";
       case "module.registered": return `registered, mode ${MODE_LABELS[e.mode] || e.mode}`;
       case "module.unregistered": return `removed (${e.reason})`;
       case "module.mode_changed": return `mode changed to ${MODE_LABELS[e.mode] || e.mode}`;

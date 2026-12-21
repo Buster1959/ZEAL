@@ -12,6 +12,7 @@ CORE_REASONS: dict[str, str] = {
     "core.gateway.superseded": "Not sent: a higher-priority request applied.",
     "core.gateway.expired": "Not sent: the request expired before it could be applied.",
     "core.safety.max_temperature": "Limited to the configured maximum temperature.",
+    "core.safety.invalid_target": "The equipment has no valid target temperature.",
     "core.safety.lockout": "Blocked by an active safety lockout.",
     "core.module.timeout": "The module took too long to decide and was skipped this cycle.",
     "core.module.error": "The module reported an error and was skipped this cycle.",

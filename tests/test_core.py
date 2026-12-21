@@ -401,3 +401,65 @@ def test_offset_override_expires_at_exact_boundary():
     cutoff = datetime.fromisoformat("2026-10-25T00:30:00+00:00")
     assert current_runtime(data, cutoff - timedelta(seconds=1)) == data
     assert current_runtime(data, cutoff) == {"overrides": {}}
+
+
+async def test_controller_health_fault_recovery_and_repairs(hass, core):
+    controller = Scripted()
+    await async_register_module(hass, manifest("a", controller))
+    issues = ir.async_get(hass)
+    assert core.describe_modules(True)[0]["health"] == "pending"
+    await core.async_evaluate("first")
+    success = core.describe_modules(True)[0]
+    assert success["available"] and success["last_evaluated"]
+    controller.raise_exc = ValueError("unavailable")
+    for _ in range(2):
+        await core.async_evaluate("failure")
+    fault = core.describe_modules(True)[0]
+    assert fault["health"] == "fault" and not fault["available"]
+    assert fault["last_evaluated"] == success["last_evaluated"]
+    assert fault["status"] is None
+    assert fault["diagnostics"]["consecutive_faults"] == 2
+    assert issues.async_get_issue(DOMAIN, "a_controller_fault")
+    controller.raise_exc = None
+    await core.async_evaluate("retry")
+    recovered = core.describe_modules(True)[0]
+    assert recovered["health"] == "healthy"
+    assert recovered["diagnostics"]["errors"] == 2
+    assert recovered["diagnostics"]["consecutive_faults"] == 0
+    assert not issues.async_get_issue(DOMAIN, "a_controller_fault")
+    assert any(e["event"] == "module.recovered" for e in core.audit_entries())
+
+
+async def test_timeout_count_and_removal_clear_repair(hass, core):
+    handle = await async_register_module(hass, manifest("a", Scripted(sleep=0.3)))
+    await core.async_evaluate("slow")
+    counters = core.describe_modules(True)[0]["diagnostics"]
+    assert counters["errors"] == 0 and counters["timeouts"] == 1
+    assert ir.async_get(hass).async_get_issue(DOMAIN, "a_controller_fault")
+    await handle.async_unregister("removed")
+    assert not ir.async_get(hass).async_get_issue(DOMAIN, "a_controller_fault")
+
+
+async def test_equipment_diagnostics_admin_only_and_limit_explained(hass, core):
+    rule = SafetyRuleRef("dhw.max_storage_temperature", {"max_temperature": 52})
+    controller = Scripted([charge("a.wh", 65)])
+    handle = await async_register_module(hass, manifest("a", controller, safety_rules=(rule,)))
+    handle.add_virtual_equipment("a.wh", "water_heater", temperature=40.0)
+    assert "diagnostics" not in core.describe_modules(False)[0]
+    assert core.describe_modules(True)[0]["diagnostics"]["equipment"] == ["a.wh"]
+    for target in (65, 64, 64):
+        controller.intents = [charge("a.wh", target)]
+        await core.async_evaluate("limit")
+    outcomes = [e for e in core.audit_entries() if e["event"] == "intent.outcome"]
+    assert len(outcomes) == 2
+    assert "64" in outcomes[-1]["requested"] and "52" in outcomes[-1]["action"]
+    assert "core.safety.max_temperature" in outcomes[-1]["reason_codes"]
+
+
+async def test_read_only_decisions_keep_historical_mode(hass, core):
+    handle = await async_register_module(hass, manifest("a", Scripted([charge("a.wh", 50)])))
+    handle.add_virtual_equipment("a.wh", "water_heater", temperature=40.0)
+    for mode in (OperatingMode.MONITOR, OperatingMode.SHADOW):
+        await core.async_set_mode("a", mode)
+    outcomes = [e for e in core.audit_entries() if e["event"] == "intent.outcome"]
+    assert [e["mode"] for e in outcomes] == ["monitor", "shadow"]
