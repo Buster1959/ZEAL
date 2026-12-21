@@ -7,6 +7,7 @@ rather than allowing unprotected control (SFT-004, CS-005).
 """
 from __future__ import annotations
 
+from math import isfinite
 from dataclasses import dataclass, replace
 from typing import Any
 
@@ -55,13 +56,16 @@ class MaxStorageTemperature(SafetyRule):
                 replace(intent, action=replace(action, temperature=self.maximum)),
                 ("core.safety.max_temperature",),
             )
-        if isinstance(action, Charge) and action.until_temperature is not None and (
-            action.until_temperature > self.maximum
-        ):
-            return SafetyDecision(
-                replace(intent, action=replace(action, until_temperature=self.maximum)),
-                ("core.safety.max_temperature",),
-            )
+        if isinstance(action, Charge) and action.start:
+            target = action.until_temperature
+            if target is None:
+                target = reported.get("target_temperature")
+            if type(target) not in (float, int) or not isfinite(target):
+                return SafetyDecision(None, ("core.safety.invalid_target",))
+            # Pin the effective stop temperature even if the equipment target later changes.
+            bounded = replace(action, until_temperature=min(target, self.maximum))
+            codes = ("core.safety.max_temperature",) if target > self.maximum else ()
+            return SafetyDecision(replace(intent, action=bounded), codes)
         return SafetyDecision(intent)
 
 

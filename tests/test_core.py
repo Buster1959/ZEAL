@@ -220,3 +220,80 @@ async def test_modules_listing_hides_admin_views_from_standard_users(hass, core)
         ViewDeclaration("c", "Setup", "mdi:b", "x-b", Placement.TAB, Permission.ADMIN))))
     assert len(core.describe_modules(is_admin=True)[0]["views"]) == 2
     assert len(core.describe_modules(is_admin=False)[0]["views"]) == 1
+
+
+@pytest.mark.parametrize("expired", [True, False])
+async def test_ineligible_manual_command_cannot_displace_owner(hass, core, expired):
+    commands = [charge("a.wh", 48)]
+    if expired:
+        commands.append(charge("a.wh", 60, PriorityClass.MANUAL, minutes=-1))
+    else:
+        other = charge("a.wh", 60, PriorityClass.MANUAL, mid="b")
+        await async_register_module(hass, manifest("b", Scripted([other])))
+    handle = await async_register_module(hass, manifest("a", Scripted(commands)))
+    handle.add_virtual_equipment("a.wh", "water_heater", temperature=40.0)
+    await core.async_evaluate("test")
+    assert core.gateway.virtual["a.wh"].charge_until == 48
+
+
+async def test_timeout_blocks_reentry_until_worker_returns(hass, core, monkeypatch):
+    from threading import Event
+
+    gate = Event()
+    monkeypatch.setattr("custom_components.zeal.runtime.CONTROLLER_TIMEOUT", 0.1)
+
+    def blocked(snapshot):
+        gate.wait(5)
+        return [charge("a.wh", 50)]
+
+    controller = Scripted(blocked)
+    handle = await async_register_module(hass, manifest("a", controller))
+    handle.add_virtual_equipment("a.wh", "water_heater", temperature=40.0)
+    try:
+        await core.async_evaluate("first")
+        assert core.registry.modules["a"].last_error == "core.module.timeout"
+        await core.async_evaluate("second")
+        assert controller.calls == 1
+    finally:
+        pending = core._inflight.get("a")
+        gate.set()
+        if pending is not None:
+            await pending
+        await hass.async_block_till_done()
+    assert not core.gateway.virtual["a.wh"].charging
+    await core.async_evaluate("retry")
+    assert controller.calls == 2
+    assert core.gateway.virtual["a.wh"].charging
+
+
+async def test_bad_expiry_isolated_from_healthy_module(hass, core):
+    bad = Intent("bad.wh", Charge(True, 50), PriorityClass.MANUAL, None)
+    await async_register_module(hass, manifest("bad", Scripted([bad])))
+    good = Scripted([charge("good.wh", 50, mid="good")])
+    handle = await async_register_module(hass, manifest("good", good))
+    handle.add_virtual_equipment("good.wh", "water_heater", temperature=40.0)
+    await core.async_evaluate("test")
+    assert core.registry.modules["bad"].last_error == "core.module.invalid_output"
+    assert core.gateway.virtual["good.wh"].charging
+
+
+async def test_implicit_charge_target_is_bounded(hass, core):
+    rule = SafetyRuleRef("dhw.max_storage_temperature", {"max_temperature": 52})
+    controller = Scripted([charge("a.wh", None)])
+    handle = await async_register_module(hass, manifest("a", controller, safety_rules=(rule,)))
+    handle.add_virtual_equipment("a.wh", "water_heater", temperature=40.0)
+    equipment = core.gateway.virtual["a.wh"]
+    equipment.target_temperature = 65
+    await core.async_evaluate("test")
+    assert equipment.charge_until == 52
+
+
+@pytest.mark.parametrize("mode", [OperatingMode.MONITOR, OperatingMode.SHADOW])
+async def test_observation_mode_releases_active_charge(hass, core, mode):
+    handle = await async_register_module(hass, manifest("a", Scripted([charge("a.wh", 50)])))
+    handle.add_virtual_equipment("a.wh", "water_heater", temperature=40.0)
+    equipment = core.gateway.virtual["a.wh"]
+    await core.async_evaluate("test")
+    assert equipment.charging
+    await core.async_set_mode("a", mode)
+    assert not equipment.charging

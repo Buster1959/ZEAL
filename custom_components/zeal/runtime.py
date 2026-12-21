@@ -6,6 +6,8 @@ skeleton. Physical control is not available in this build (gateway.py).
 from __future__ import annotations
 
 import asyncio
+from collections.abc import Mapping
+from math import isfinite
 import logging
 from collections import deque
 from collections.abc import Callable
@@ -40,6 +42,7 @@ from .const import (
 from .contract.reasons import is_valid_code
 from .contract.registry import IncompatibleContract, RegistrationRejected
 from .contract.types import (
+    Charge, Demand, PriorityClass, SetMode, SetTemperature,
     ControllerResult,
     DemandPlan,
     EquipmentState,
@@ -220,6 +223,7 @@ class ZealCore:
         self._config_store = Store(hass, STORE_VERSION, STORE_CORE_CONFIG)
         self._audit: deque[dict[str, Any]] = deque(maxlen=AUDIT_MAX_ENTRIES)
         self._lock = asyncio.Lock()
+        self._inflight: dict[str, asyncio.Future] = {}
         self._revision = 0
         self._static_registered: set[str] = set()
 
@@ -244,6 +248,8 @@ class ZealCore:
         if mode not in ALLOWED_MODES:
             raise ValueError("Active mode is not available in this build")
         module = self.registry.modules[module_id]
+        if mode in (OperatingMode.MONITOR, OperatingMode.SHADOW):
+            self.gateway.release(module_id)
         module.mode = mode
         self.config["modes"][module_id] = mode.value
         await self._config_store.async_save(self.config)
@@ -319,6 +325,11 @@ class ZealCore:
                     module.runtime = dict(result.runtime_update)
                     await module.runtime_store.async_save(module.runtime)
                 for intent in result.intents:
+                    rejection = self.gateway.reject_invalid(now, mid, intent)
+                    if rejection is not None:
+                        self._audit_change(module, now, intent.target, intent, rejection.outcome,
+                                           list(rejection.reason_codes))
+                        continue
                     candidates.setdefault(intent.target, []).append((mid, intent))
             for target, items in candidates.items():
                 items.sort(key=lambda mi: (mi[1].priority_class.rank, mi[0]))
@@ -332,18 +343,31 @@ class ZealCore:
     async def _run_controller(self, module: RegisteredModule, now: datetime,
                               trigger: str) -> ControllerResult | None:
         mid = module.manifest.module_id
+        # A timed-out executor thread can still be inside a stateful controller.
+        if mid in self._inflight:
+            return None
+
+        def finished(future):
+            if self._inflight.get(mid) is future:
+                del self._inflight[mid]
+            if not future.cancelled():
+                future.exception()  # Consume late failures without applying late results.
+
         snapshot = self.build_snapshot(module, now, trigger)
         try:
-            result = await asyncio.wait_for(
-                self.hass.async_add_executor_job(module.controller.evaluate, snapshot),
-                CONTROLLER_TIMEOUT,
-            )
+            job = self.hass.async_add_executor_job(module.controller.evaluate, snapshot)
+            self._inflight[mid] = job
+            job.add_done_callback(finished)
+            result = await asyncio.wait_for(asyncio.shield(job), CONTROLLER_TIMEOUT)
         except TimeoutError:
             return self._module_fault(module, "core.module.timeout", "evaluation timed out")
         except Exception as err:  # noqa: BLE001 - isolate module faults (MC-004)
             _LOGGER.exception("ZEAL module %s controller error", mid)
             return self._module_fault(module, "core.module.error", repr(err))
-        problem = _validate_result(result, mid)
+        try:
+            problem = _validate_result(result, mid)
+        except Exception as err:  # Malformed nested data belongs to this module alone.
+            problem = repr(err)
         if problem:
             return self._module_fault(module, "core.module.invalid_output", problem)
         module.last_error = None
@@ -511,12 +535,37 @@ class ModuleFacade:
 def _validate_result(result: Any, module_id: str) -> str | None:
     if not isinstance(result, ControllerResult):
         return "controller did not return ControllerResult"
+    if result.runtime_update is not None and not isinstance(result.runtime_update, Mapping):
+        return "invalid runtime update"
+    if result.status is not None and not isinstance(result.status, ModuleStatus):
+        return "invalid module status"
+    if not isinstance(result.intents, tuple) or not isinstance(result.plans, tuple):
+        return "expected tuples of intents and plans"
     for intent in result.intents:
         if not isinstance(intent, Intent):
             return "intent has wrong type"
         if intent.priority_class not in MODULE_PRIORITY_CLASSES:
             return "modules may not use SAFETY priority"
-        if intent.valid_until.tzinfo is None:
+        if not isinstance(intent.priority_class, PriorityClass):
+            return "invalid priority"
+        if not isinstance(intent.target, str) or not intent.target.strip():
+            return "invalid target"
+        action = intent.action
+        if not isinstance(action, (Charge, Demand, SetTemperature, SetMode)):
+            return "unknown action"
+        if isinstance(action, Charge) and not isinstance(action.start, bool):
+            return "invalid charge state"
+        if isinstance(action, Demand) and not isinstance(action.on, bool):
+            return "invalid demand state"
+        if isinstance(action, SetMode) and not isinstance(action.mode, str):
+            return "invalid mode"
+        if isinstance(action, SetTemperature) or (
+            isinstance(action, Charge) and action.until_temperature is not None
+        ):
+            value = action.temperature if isinstance(action, SetTemperature) else action.until_temperature
+            if type(value) not in (int, float) or not isfinite(value):
+                return "invalid temperature"
+        if not isinstance(intent.valid_until, datetime) or intent.valid_until.utcoffset() is None:
             return "valid_until must be timezone-aware"
         for code in intent.reason_codes:
             if not is_valid_code(code) or not code.startswith(module_id + "."):

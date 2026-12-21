@@ -118,8 +118,8 @@ class Gateway:
                 released.append(eq.equipment_id)
         return released
 
-    def execute(self, now: datetime, module_id: str, intent: Intent,
-                mode: OperatingMode) -> GatewayRecord:
+    def reject_invalid(self, now: datetime, module_id: str, intent: Intent) -> GatewayRecord | None:
+        """Record ineligible commands before arbitration and recheck at dispatch."""
         target = intent.target
         action_desc = repr(intent.action)
         if intent.valid_until <= now:
@@ -132,6 +132,16 @@ class Gateway:
         if equipment.owner != module_id:
             return self._record(now, module_id, target, action_desc, GatewayOutcome.REJECTED,
                                 ("core.gateway.ownership_conflict",))
+        return None
+
+    def execute(self, now: datetime, module_id: str, intent: Intent,
+                mode: OperatingMode) -> GatewayRecord:
+        rejection = self.reject_invalid(now, module_id, intent)
+        if rejection is not None:
+            return rejection
+        target = intent.target
+        action_desc = repr(intent.action)
+        equipment = self.virtual[target]
         if mode in (OperatingMode.MONITOR, OperatingMode.SHADOW):
             return self._record(now, module_id, target, action_desc, GatewayOutcome.WOULD_HAVE,
                                 ("core.gateway.read_only_mode",))
