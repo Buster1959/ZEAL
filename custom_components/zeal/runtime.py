@@ -41,6 +41,7 @@ from .const import (
 )
 from .contract.reasons import is_valid_code
 from .contract.registry import IncompatibleContract, RegistrationRejected
+from .recovery import current_runtime, load_state, valid_tariff
 from .contract.types import (
     Charge, Demand, PriorityClass, SetMode, SetTemperature,
     ControllerResult,
@@ -153,17 +154,34 @@ class ModuleRegistry:
 
         config_store = Store(core.hass, STORE_VERSION, STORE_MODULE_CONFIG.format(module_id=mid))
         runtime_store = Store(core.hass, STORE_VERSION, STORE_MODULE_RUNTIME.format(module_id=mid))
-        stored_config = await config_store.async_load() or {}
+        stored_config, config_error = await load_state(config_store, f"{mid} settings")
+        schema = stored_config.get("schema_version", manifest.config_schema_version)
+        if (type(schema) is not int or schema < 1
+                or not isinstance(stored_config.get("values", {}), dict)):
+            config_error = True
+            stored_config = {}
+        elif schema > manifest.config_schema_version:
+            raise RegistrationRejected("stored configuration requires a newer module")
         config = self._migrate_config(manifest, stored_config)
-        runtime = await runtime_store.async_load() or {}
+        saved, runtime_error = await load_state(runtime_store, f"{mid} runtime")
+        runtime = current_runtime(saved, dt_util.utcnow())
         try:
             controller = manifest.controller_factory(dict(config.get("values", {})))
         except Exception as err:  # noqa: BLE001 - isolate module faults
             raise RegistrationRejected(f"controller could not be created: {err}") from err
 
-        mode = OperatingMode(core.config.get("modes", {}).get(mid, OperatingMode.SIMULATION.value))
-        if mode not in ALLOWED_MODES:
+        try:
+            mode = OperatingMode(core.config["modes"].get(mid, OperatingMode.SIMULATION.value))
+        except (TypeError, ValueError):
             mode = OperatingMode.MONITOR
+            config_error = True
+        if core.recovery_error or config_error or runtime_error or mode not in ALLOWED_MODES:
+            mode = OperatingMode.MONITOR
+            core.audit(mid, "module.recovery_monitor", {})
+        if stored_config and config != stored_config:
+            await config_store.async_save(config)
+        if runtime != saved:
+            await runtime_store.async_save(runtime)
         module = RegisteredModule(
             manifest=manifest, contract_version=version, controller=controller, mode=mode,
             config_store=config_store, runtime_store=runtime_store, config=config, runtime=runtime,
@@ -229,9 +247,17 @@ class ZealCore:
 
     # -- lifecycle ---------------------------------------------------------
     async def async_setup(self) -> None:
-        self.config = await self._config_store.async_load() or {}
-        self.config.setdefault("tariff", dict(DEFAULT_TARIFF))
+        self.config, self.recovery_error = await load_state(self._config_store, "settings")
         self.config.setdefault("modes", {})
+        if not isinstance(self.config["modes"], dict):
+            self.config["modes"] = {}
+            self.recovery_error = True
+        if "tariff" in self.config and not valid_tariff(self.config["tariff"]):
+            self.recovery_error = True
+            del self.config["tariff"]
+        self.config.setdefault("tariff", dict(DEFAULT_TARIFF))
+        if self.recovery_error:
+            self.audit("core", "core.recovery_monitor", {})
 
     async def async_shutdown(self) -> None:
         for mid in list(self.registry.modules):
@@ -305,7 +331,7 @@ class ZealCore:
             now=now, timezone=self.hass.config.time_zone, revision=self._revision, trigger=trigger,
             mode=modes, equipment=equipment, tariff=self.tariff_state(now),
             safety=SafetyState(limits=limits), plans=other_plans,
-            config=dict(module.config.get("values", {})), runtime=dict(module.runtime),
+            config=dict(module.config.get("values", {})), runtime=current_runtime(module.runtime, now),
         )
 
     async def async_evaluate(self, trigger: str = "manual") -> None:
@@ -322,8 +348,10 @@ class ZealCore:
                 module.status = result.status
                 module.plans = tuple(replace(p, module_id=mid) for p in result.plans)
                 if result.runtime_update is not None:
-                    module.runtime = dict(result.runtime_update)
-                    await module.runtime_store.async_save(module.runtime)
+                    updated = current_runtime(dict(result.runtime_update), dt_util.utcnow())
+                    if updated != module.runtime:
+                        await module.runtime_store.async_save(updated)
+                        module.runtime = updated
                 for intent in result.intents:
                     rejection = self.gateway.reject_invalid(now, mid, intent)
                     if rejection is not None:

@@ -297,3 +297,107 @@ async def test_observation_mode_releases_active_charge(hass, core, mode):
     assert equipment.charging
     await core.async_set_mode("a", mode)
     assert not equipment.charging
+
+
+async def restart_core(core):
+    await core.async_shutdown()
+    restarted = type(core)(core.hass, core.entry)
+    await restarted.async_setup()
+    return restarted
+
+
+@pytest.mark.parametrize("mode", [OperatingMode.MONITOR, OperatingMode.SHADOW])
+async def test_restart_restores_module_settings_and_mode(core, mode):
+    spec = manifest("a", Scripted())
+    await core.registry.async_register(spec)
+    await core.facade("a").async_update_config({"target": 48})
+    await core.async_set_mode("a", mode)
+    restarted = await restart_core(core)
+    await restarted.registry.async_register(spec)
+    assert restarted.registry.modules["a"].mode == mode
+    assert restarted.facade("a").config == {"target": 48}
+    await restarted.async_shutdown()
+
+
+async def test_restart_filters_overrides_and_never_replays_charge(core):
+    now = dt_util.utcnow()
+    valid = {"valid_until": (now + timedelta(hours=1)).isoformat(), "target": 48}
+    handle = await core.registry.async_register(manifest("a", Scripted([charge("a.wh", 48)])))
+    handle.add_virtual_equipment("a.wh", "water_heater", temperature=40.0)
+    await core.async_evaluate("before")
+    assert core.gateway.virtual["a.wh"].charging
+    await core.registry.modules["a"].runtime_store.async_save({
+        "counter": 3,
+        "overrides": {"office": valid, "old": {"valid_until": now.isoformat()},
+                      "bad": {}, "naive": {"valid_until": "2099-01-01T00:00:00"}},
+    })
+    restarted = await restart_core(core)
+    seen = []
+    controller = Scripted(lambda snapshot: seen.append(snapshot.runtime) or [])
+    handle = await restarted.registry.async_register(manifest("a", controller))
+    handle.add_virtual_equipment("a.wh", "water_heater", temperature=40.0)
+    await restarted.async_evaluate("after")
+    assert not restarted.gateway.virtual["a.wh"].charging
+    expected = {"counter": 3, "overrides": {"office": valid}}
+    assert seen == [expected]
+    assert await restarted.registry.modules["a"].runtime_store.async_load() == expected
+    await restarted.async_shutdown()
+
+
+@pytest.mark.parametrize("settings", [
+    {"modes": []}, {"modes": {"a": "unknown"}}, {"modes": {"a": "active"}},
+    {"tariff": {"windows": [{}], "standard_price": 1}},
+])
+async def test_restart_invalid_core_settings_monitor(core, settings):
+    await core._config_store.async_save(settings)
+    restarted = await restart_core(core)
+    await restarted.registry.async_register(manifest("a", Scripted()))
+    await restarted.async_evaluate("restart")
+    assert restarted.registry.modules["a"].mode == OperatingMode.MONITOR
+    await restarted.async_shutdown()
+
+
+async def test_unreadable_store_falls_back_to_monitor(core, monkeypatch):
+    async def failed_read(self):
+        raise OSError("read failure")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(type(core._config_store), "async_load", failed_read)
+        restarted = await restart_core(core)
+    await restarted.registry.async_register(manifest("a", Scripted()))
+    assert restarted.registry.modules["a"].mode == OperatingMode.MONITOR
+    await restarted.async_shutdown()
+
+
+async def test_migration_saved_once_across_restarts(core):
+    await core.registry.async_register(manifest("a", Scripted()))
+    await core.facade("a").async_update_config({"old": 49})
+    upgraded = await restart_core(core)
+    await upgraded.registry.async_register(manifest(
+        "a", Scripted(), config_schema_version=2,
+        config_migrations={1: lambda data: {"target": data["old"]}},
+    ))
+    restarted = await restart_core(upgraded)
+    await restarted.registry.async_register(manifest("a", Scripted(), config_schema_version=2))
+    assert restarted.facade("a").config == {"target": 49}
+    await restarted.async_shutdown()
+
+
+async def test_bad_module_data_is_local(core):
+    await core.registry.async_register(manifest("a", Scripted()))
+    await core.registry.modules["a"].config_store.async_save({"values": []})
+    restarted = await restart_core(core)
+    for mid in ("a", "b"):
+        await restarted.registry.async_register(manifest(mid, Scripted()))
+    assert restarted.registry.modules["a"].mode == OperatingMode.MONITOR
+    assert restarted.registry.modules["b"].mode == OperatingMode.SIMULATION
+    await restarted.async_shutdown()
+
+
+def test_offset_override_expires_at_exact_boundary():
+    from custom_components.zeal.recovery import current_runtime
+
+    data = {"overrides": {"room": {"valid_until": "2026-10-25T01:30:00+01:00"}}}
+    cutoff = datetime.fromisoformat("2026-10-25T00:30:00+00:00")
+    assert current_runtime(data, cutoff - timedelta(seconds=1)) == data
+    assert current_runtime(data, cutoff) == {"overrides": {}}
