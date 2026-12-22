@@ -4,6 +4,12 @@
 
 **Who controls the cylinder?** The existing Home Assistant automation on VM 101 issues the real commands. VM 105 has two separate jobs. It compares real readings with a reference schedule and runs a virtual cylinder. The learner reads the telemetry. Its estimates do not feed the controller.
 
+[![ZEAL architecture showing the one-way connection between the real cylinder and the test environment, with a separate simulation](ZEAL_ARCHITECTURE.svg)](ZEAL_ARCHITECTURE.svg)
+
+[View full size](ZEAL_ARCHITECTURE.svg) · [Editable diagrams.net drawing](ZEAL_ARCHITECTURE.drawio)
+
+For architecture changes, download the drawing and open it in diagrams.net. Edit the shapes and connectors, save the source and export an SVG with the same base name. Review both files alongside the matrix in the same change.
+
 ## 1. Production and observation
 
 Arrows show the intended data direction. The diagram describes the deployment design. Check the trial log for evidence of what is running.

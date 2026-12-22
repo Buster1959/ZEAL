@@ -1,0 +1,116 @@
+<?xml version='1.0' encoding='utf-8'?>
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="960" viewBox="0 0 1400 960">
+  <rect x="0" y="0" width="1400" height="960" fill="#f6f9fb" rx="0" stroke="none" />
+  <rect x="0" y="0" width="1400" height="106" fill="#112d42" rx="0" stroke="none" />
+  <text x="42" y="49.22" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="33" font-weight="700" text-anchor="start">ZEAL   /   Core and domestic hot water</text>
+  <text x="43" y="84.8" fill="#c2d9e8" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="400" text-anchor="start">One live controller. Separate paths for observation and simulation.</text>
+  <text x="1210" y="58.44" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="middle">CORE 0.1.4   /   SHADOW 0.2.0</text>
+  <rect x="24" y="123" width="1352" height="190" fill="#dcf2e9" rx="16" stroke="none" />
+  <text x="48" y="161.48" fill="#087357" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="start">01    Production  /  VM 101</text>
+  <text x="635" y="159.78" fill="#087357" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start">The existing Home Assistant automation controls the physical cylinder.</text>
+  <rect x="48" y="177" width="272" height="122" fill="#ffffff" rx="12" stroke="#cddae3" />
+  <g transform="translate(162 185)">
+    <path d="M6 9H42V35H6Z M16 42H32 M24 35V42 M12 23H18L22 15L27 29L31 23H36" stroke="#087357" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <text x="184" y="256.8" fill="#112d42" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">ASHP automation</text>
+  <text x="184" y="282.44" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">Schedule and weather</text>
+  <rect x="392" y="177" width="272" height="122" fill="#ffffff" rx="12" stroke="#cddae3" />
+  <g transform="translate(506 185)">
+    <path d="M4 12H29V38H4Z M16 17A8 8 0 1 0 16.1 17 M16 25L21 20 M16 25L10 24 M16 25L18 32 M33 10C33 5 45 5 45 10V38C45 43 33 43 33 38Z M33 13H45 M33 34H45" stroke="#087357" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <text x="528" y="256.8" fill="#112d42" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Vaillant heat pump</text>
+  <text x="528" y="282.44" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">Real hot water cylinder</text>
+  <rect x="736" y="177" width="272" height="122" fill="#ffffff" rx="12" stroke="#cddae3" />
+  <g transform="translate(850 185)">
+    <path d="M6 38V10 M6 38H43 M11 29L19 19L26 25L39 10 M31 10H39V18" stroke="#087357" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <text x="872" y="256.8" fill="#112d42" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Snapshot publisher</text>
+  <text x="872" y="282.44" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">Six readings and timestamp</text>
+  <rect x="1080" y="177" width="272" height="122" fill="#ffffff" rx="12" stroke="#cddae3" />
+  <g transform="translate(1194 185)">
+    <path d="M5 7H43V20H5Z M5 28H43V41H5Z M11 13H14 M11 34H14 M32 13H37 M32 34H37" stroke="#087357" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <text x="1216" y="256.8" fill="#112d42" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Mosquitto</text>
+  <text x="1216" y="282.44" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">Production broker</text>
+  <path d="M320 238L384 238" stroke="#087357" stroke-width="3" />
+  <path d="M392 238l-12 6l0 -12Z" fill="#087357" />
+  <path d="M664 238L728 238" stroke="#087357" stroke-width="3" />
+  <path d="M736 238l-12 6l0 -12Z" fill="#087357" />
+  <path d="M1008 238L1072 238" stroke="#087357" stroke-width="3" />
+  <path d="M1080 238l-12 6l0 -12Z" fill="#087357" />
+  <rect x="24" y="394" width="1352" height="190" fill="#e1eefb" rx="16" stroke="none" />
+  <text x="48" y="432.48" fill="#1559a2" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="start">02    Observation  /  VM 105</text>
+  <text x="635" y="430.78" fill="#1559a2" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start">Read-only trial. Learner deployment pending.</text>
+  <rect x="48" y="448" width="272" height="122" fill="#ffffff" rx="12" stroke="#cddae3" />
+  <g transform="translate(162 456)">
+    <path d="M6 40V8 M6 40H43 M13 33V26 M22 33V17 M31 33V22 M40 33V7" stroke="#1559a2" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <text x="184" y="527.8" fill="#112d42" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Home Assistant sensors</text>
+  <text x="184" y="553.44" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">Comparison and estimates</text>
+  <rect x="392" y="448" width="272" height="122" fill="#ffffff" rx="12" stroke="#cddae3" />
+  <g transform="translate(506 456)">
+    <path d="M9 11C9 2 39 2 39 11S9 20 9 11V36C9 45 39 45 39 36V11 M9 23C9 32 39 32 39 23" stroke="#1559a2" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <text x="528" y="527.8" fill="#112d42" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Compare and learn</text>
+  <text x="528" y="553.44" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">Two independent analyses</text>
+  <rect x="736" y="448" width="272" height="122" fill="#ffffff" rx="12" stroke="#cddae3" />
+  <g transform="translate(850 456)">
+    <path d="M6 38V10 M6 38H43 M11 29L19 19L26 25L39 10 M31 10H39V18" stroke="#1559a2" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <text x="872" y="527.8" fill="#112d42" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Shadow receiver</text>
+  <text x="872" y="553.44" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">Check age and duplicates</text>
+  <rect x="1080" y="448" width="272" height="122" fill="#ffffff" rx="12" stroke="#cddae3" />
+  <g transform="translate(1194 456)">
+    <path d="M5 7H43V20H5Z M5 28H43V41H5Z M11 13H14 M11 34H14 M32 13H37 M32 34H37" stroke="#1559a2" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <text x="1216" y="527.8" fill="#112d42" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Mosquitto</text>
+  <text x="1216" y="553.44" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">Test broker</text>
+  <path d="M392 509L328 509" stroke="#1559a2" stroke-width="3" />
+  <path d="M320 509l12 -6l0 12Z" fill="#1559a2" />
+  <path d="M736 509L672 509" stroke="#1559a2" stroke-width="3" />
+  <path d="M664 509l12 -6l0 12Z" fill="#1559a2" />
+  <path d="M1080 509L1016 509" stroke="#1559a2" stroke-width="3" />
+  <path d="M1008 509l12 -6l0 12Z" fill="#1559a2" />
+  <path d="M1216 299L1216 440" stroke="#1559a2" stroke-width="3" />
+  <path d="M1216 448l6 -12l-12 0Z" fill="#1559a2" />
+  <text x="48" y="357.78" fill="#1559a2" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" text-anchor="start">ONE-WAY MQTT</text>
+  <text x="239" y="357.78" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start">zeal/shadow/dhw/v1     •     Every minute and on change     •     No commands back to production</text>
+  <rect x="24" y="610" width="1352" height="190" fill="#eee9fa" rx="16" stroke="none" />
+  <text x="48" y="648.48" fill="#6342a4" font-family="Arial, Helvetica, sans-serif" font-size="22" font-weight="700" text-anchor="start">03    Simulation  /  VM 105</text>
+  <text x="635" y="646.78" fill="#6342a4" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start">The simulator uses virtual readings. Learning estimates do not drive it.</text>
+  <rect x="48" y="664" width="272" height="122" fill="#ffffff" rx="12" stroke="#cddae3" />
+  <g transform="translate(162 672)">
+    <path d="M6 9H42V39H6Z M6 19H42 M16 5V13 M32 5V13 M17 29L22 34L32 24" stroke="#6342a4" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <text x="184" y="743.8" fill="#112d42" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">ZEAL Core</text>
+  <text x="184" y="769.44" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">Holiday, boost and tariff</text>
+  <rect x="392" y="664" width="272" height="122" fill="#ffffff" rx="12" stroke="#cddae3" />
+  <g transform="translate(506 672)">
+    <path d="M12 12H36V36H12Z M19 19H29V29H19Z M18 5V12 M30 5V12 M18 36V43 M30 36V43 M5 18H12 M5 30H12 M36 18H43 M36 30H43" stroke="#6342a4" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <text x="528" y="743.8" fill="#112d42" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">DHW controller</text>
+  <text x="528" y="769.44" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">Bath, top-up and hygiene</text>
+  <rect x="736" y="664" width="272" height="122" fill="#ffffff" rx="12" stroke="#cddae3" />
+  <g transform="translate(850 672)">
+    <path d="M24 4L41 11V23Q40 36 24 44Q8 36 7 23V11Z M16 23L22 29L33 17" stroke="#6342a4" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <text x="872" y="743.8" fill="#112d42" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Safety and gateway</text>
+  <text x="872" y="769.44" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">Physical requests blocked</text>
+  <rect x="1080" y="664" width="272" height="122" fill="#ffffff" rx="12" stroke="#cddae3" />
+  <g transform="translate(1194 672)">
+    <path d="M10 10C10 3 38 3 38 10V38C38 45 10 45 10 38Z M10 12Q24 19 38 12 M10 34Q24 41 38 34 M24 19Q12 31 24 32Q36 31 24 19Z" stroke="#6342a4" fill="none" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round" />
+  </g>
+  <text x="1216" y="743.8" fill="#112d42" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="middle">Virtual cylinder</text>
+  <text x="1216" y="769.44" fill="#415c70" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="400" text-anchor="middle">State for the next evaluation</text>
+  <path d="M320 725L384 725" stroke="#6342a4" stroke-width="3" />
+  <path d="M392 725l-12 6l0 -12Z" fill="#6342a4" />
+  <path d="M664 725L728 725" stroke="#6342a4" stroke-width="3" />
+  <path d="M736 725l-12 6l0 -12Z" fill="#6342a4" />
+  <path d="M1008 725L1072 725" stroke="#6342a4" stroke-width="3" />
+  <path d="M1080 725l-12 6l0 -12Z" fill="#6342a4" />
+  <rect x="24" y="824" width="1352" height="111" fill="#112d42" rx="14" stroke="none" />
+  <text x="48" y="861.44" fill="#9ad8ec" font-family="Arial, Helvetica, sans-serif" font-size="16" font-weight="700" text-anchor="start">DEVELOPMENT</text>
+  <text x="256" y="862.8" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="20" font-weight="700" text-anchor="start">Mac   →   GitHub   →   Container 203 tests   →   VM 105 trial   →   Review and update matrix</text>
+  <text x="48" y="904.78" fill="#ffd19d" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="700" text-anchor="start">Planned</text>
+  <text x="256" y="904.78" fill="#ffffff" font-family="Arial, Helvetica, sans-serif" font-size="17" font-weight="400" text-anchor="start">Holiday preheating, validated learning for scheduling, and physical Vaillant control are outside this build.</text>
+</svg>
