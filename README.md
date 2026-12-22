@@ -1,5 +1,7 @@
 # ZEAL
 
+**[Core and DHW system matrix](docs/SYSTEM_MATRIX.md)** · Architecture diagrams, component status and trial log. Update affected rows and diagrams with each interface or deployment change.
+
 ZEAL is a modular, local Home Assistant system for heating, hot water and (later) cooling. **ZEAL Core** (this repository, integration domain `zeal`) provides the shared services; **modules** such as Hot Water and Heating are installed separately and plug into Core.
 
 > **Development build — no physical control.** This version runs modules in *simulation*, *monitor* and *shadow* modes only. It cannot control real equipment: Core's command gateway refuses every request for non-virtual equipment, and *active* mode is not available. Install it on a **development** Home Assistant, not alongside ZEAL-Heat (both use the `zeal` domain until the planned Heat migration).
