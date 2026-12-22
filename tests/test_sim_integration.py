@@ -112,13 +112,14 @@ async def test_legionella_settings_preview_only(hass, freezer, hass_ws_client, h
     temp = "legionella_target"
     await client.send_json({"id": 1, "type": "zeal/sim/get_config"})
     defaults = (await client.receive_json())["result"]
+    assert defaults["legionella_schedule"] == "first_sunday"
     assert (defaults[key], defaults[temp]) == (7, 60)
     for i, bad in enumerate(({key: 0}, {key: 29}, {key: True}, {key: 2.5},
                              {temp: 59}, {temp: 66}, {temp: None}, {temp: 60.5}), 2):
         await client.send_json({"id": i, "type": "zeal/sim/set_config", "values": bad})
         assert not (await client.receive_json())["success"]
     for i, pair in enumerate(((1, 60), (28, 65), (5, 63)), 10):
-        values = {key: pair[0], temp: pair[1]}
+        values = {key: pair[0], temp: pair[1], "legionella_schedule": "interval"}
         await client.send_json({"id": i, "type": "zeal/sim/set_config", "values": values})
         assert (await client.receive_json())["success"]
         module = core.registry.modules["sim"]

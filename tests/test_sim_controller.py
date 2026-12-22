@@ -106,3 +106,26 @@ def test_unavailable_equipment_reports_unknown_without_intents(controller):
 def test_rejects_invalid_configuration():
     with pytest.raises(ValueError):
         SimHotWaterController({"comfort_floor": 55, "storage_target": 52})
+
+
+@pytest.mark.parametrize("mean, fallback", [(0, 20), (15, 0), (10, 20), ("unknown", 5), (None, None)])
+def test_ashp_reference_matches_owner_yaml(mean, fallback):
+    from pathlib import Path
+    import yaml
+    from jinja2 import Environment
+    from custom_components.zeal_sim.controller import baseline_target
+
+    source = Path(__file__).parents[1] / "docs/ASHP_HOT_WATER_BASELINE.yaml"
+    variables = yaml.safe_load(source.read_text())["variables"]
+    env = Environment()
+    templates = {k: env.from_string(v) for k, v in variables.items() if isinstance(v, str)}
+    for day in (1, 6, 13):  # December 2026: Tuesday, first Sunday, second Sunday
+        for hour, minute in ((0, 29), (0, 30), (3, 59), (4, 0), (6, 0), (6, 1),
+                             (16, 0), (16, 1), (19, 0), (19, 1), (23, 59)):
+            local = datetime(2026, 12, day, hour, minute, tzinfo=LONDON)
+            ctx = dict(variables, now=lambda: local,
+                       states=lambda name: mean if name.endswith("7d_mean") else fallback)
+            for name, template in templates.items():
+                value = template.render(ctx).strip()
+                ctx[name] = value == "True" if name == "legionella_night" else value
+            assert baseline_target(local, mean, fallback) == int(float(ctx["target"]))

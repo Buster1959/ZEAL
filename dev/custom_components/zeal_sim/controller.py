@@ -30,6 +30,8 @@ EQUIPMENT_ID = "sim.water_heater"
 PLANT_ID = "plant.sim_heat_pump"
 
 DEFAULTS: dict[str, Any] = {
+    "legionella_schedule": "first_sunday",
+    "baseline_outdoor_mean": 10,
     "legionella_interval_days": 7,
     "legionella_target": 60,
     "storage_target": 52.0,       # installer design temperature (ZEAL-019)
@@ -44,6 +46,28 @@ DEFAULTS: dict[str, Any] = {
 }
 
 
+def baseline_target(local: datetime, mean=None, outdoor=None) -> int:
+    """Reference setpoint only. Never dispatch this value to the gateway."""
+    temperature = 10.0
+    for sensor in (mean, outdoor):
+        try:
+            reading = float(sensor)
+        except (TypeError, ValueError):
+            continue
+        if -float("inf") < reading < float("inf"):
+            temperature = reading
+            break
+    cold = max(0, min(1, (15 - temperature) / 10))
+    clock = local.time()
+    if local.weekday() == 6 and local.day <= 7 and time(0, 30) <= clock < time(6, 1):
+        return 60
+    if time(4) <= clock < time(6, 1):
+        return round(48 + 4 * cold)
+    if clock >= time(19, 1) or clock < time(4):
+        return 35
+    return round(40 + 4 * cold) + int(clock >= time(16, 1))
+
+
 class SimHotWaterController:
     def __init__(self, config: Mapping[str, Any]) -> None:
         values = {**DEFAULTS, **dict(config)}
@@ -55,7 +79,15 @@ class SimHotWaterController:
         if type(target) is not int or not 60 <= target <= 65:
             raise ValueError("Enter a whole Legionella target from 60 to 65 °C.")
         self.hygiene_preview = f"Every {days} days" if days > 1 else "Daily"
-        self.hygiene_preview += f" at {target} °C. Blocked by the 52 °C storage limit."
+        schedule = values["legionella_schedule"]
+        if schedule not in ("first_sunday", "interval"):
+            raise ValueError("Choose first Sunday or a fixed interval.")
+        if schedule == "first_sunday":
+            self.hygiene_preview = "First Sunday of each month"
+        self.hygiene_preview += f" at 00:30 · {target} °C. Blocked by the 52 °C storage limit."
+        self.mean = values["baseline_outdoor_mean"]
+        if type(self.mean) not in (int, float) or not -50 <= self.mean <= 60:
+            raise ValueError("Enter a simulated outdoor mean from -50 to 60 °C.")
         self.storage_target = float(values["storage_target"])
         self.comfort_floor = float(values["comfort_floor"])
         self.bath_time = time.fromisoformat(values["bath_time"])
@@ -137,6 +169,9 @@ class SimHotWaterController:
                            f"Projected {projected:.1f} °C at bath time (needs {self.bath_required:.0f} °C)"),
                 StatusItem("charge", "Heating now" if charging else "Not heating",
                            StatusState.OK, reasons),
+                StatusItem("baseline", "ASHP reference schedule", StatusState.OK, (),
+                           f"{local:%H:%M} · {baseline_target(local, self.mean)} °C reference target "
+                           f"at {self.mean:g} °C outdoor mean. Comparison only."),
                 StatusItem("legionella", "Legionella cycle · simulation only", StatusState.AT_RISK,
                            ("sim.hygiene.blocked",), self.hygiene_preview),
             ),

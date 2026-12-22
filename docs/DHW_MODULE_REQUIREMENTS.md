@@ -65,3 +65,9 @@ Controller hysteresis value (unknown — observe read-only; evidence ≥6 K); wh
 0.1c Owner approved 2026-11-30.
 0.1b Tariff fixed as working estimate (E.ON Next Drive Smart, 6.5p 00:00–06:00 / 34.322p day); removed from open questions.
 0.1a Added installer design specification and owner answers: no TMV (52 °C routine cap), hysteresis unknown, legionella and bath volume assumptions.
+
+## Owner automation baseline · 22 December 2026
+
+[ASHP Hot Water Temperature](ASHP_HOT_WATER_BASELINE.yaml) is the supplied reference for migration and regression tests. Keep it outside the Home Assistant automation loader. Do not enable a second writer. The simulator compares the reference target using a simulated seven-day mean. It does not operate the plant, deliver notifications or confirm disinfection.
+
+Preserve the fallback to the ASHP outdoor sensor then 10 °C, daily transitions, recovery triggers, mode checks, boost and notification behaviour when evaluating changes. First Sunday means calendar days 1–7, never a fixed four-week interval. On that morning the 04:00 boost trigger still fires with the hygiene target. The 06:01 change can interrupt elevated storage. A three-hour timeout produces an alert, not an automatic retry. The one-hour follow-up is a spot reading with a 2 °C tolerance, not evidence of a continuous hold. Restart reapplication does not resume an interrupted wait. Resolve these limitations and DHWM-008 safeguards before considering live control.
