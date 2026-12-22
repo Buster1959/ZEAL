@@ -26,6 +26,7 @@ from homeassistant.helpers.dispatcher import async_dispatcher_send
 from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
+from .schedule import current as current_holiday
 
 from .const import (
     AUDIT_MAX_ENTRIES,
@@ -335,7 +336,10 @@ class ZealCore:
             now=now, timezone=self.hass.config.time_zone, revision=self._revision, trigger=trigger,
             mode=modes, equipment=equipment, tariff=self.tariff_state(now),
             safety=SafetyState(limits=limits), plans=other_plans,
-            config=dict(module.config.get("values", {})), runtime=current_runtime(module.runtime, now),
+            config={**module.config.get("values", {}),
+                    "core_holiday": current_holiday(self.config.get("schedule", {}), now.timestamp()),
+                    "boost_ended": 0 <= now.timestamp() - self.config.get("schedule", {}).get("boost_until", 0) < 120,
+                    "core_boost": self.config.get("schedule", {}).get("boost_until", 0) > now.timestamp()}, runtime=current_runtime(module.runtime, now),
         )
 
     async def async_evaluate(self, trigger: str = "manual") -> None:

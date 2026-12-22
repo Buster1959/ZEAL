@@ -22,7 +22,7 @@ def _core(hass: HomeAssistant):
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for handler in (ws_info, ws_modules, ws_subscribe, ws_set_mode, ws_audit, ws_evaluate):
+    for handler in (ws_info, ws_modules, ws_subscribe, ws_set_mode, ws_audit, ws_evaluate, ws_schedule):
         websocket_api.async_register_command(hass, handler)
 
 
@@ -121,3 +121,33 @@ async def ws_evaluate(hass: HomeAssistant, connection, msg: dict[str, Any]) -> N
         return
     await core.async_evaluate("manual")
     connection.send_result(msg["id"])
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({vol.Required('type'): 'zeal/core/schedule', vol.Optional('change'): dict})
+@websocket_api.async_response
+async def ws_schedule(hass, connection, msg):
+    from .schedule import current, update
+    from homeassistant.util import dt as dt_util
+    import asyncio
+    core = _require_core(connection, msg, hass)
+    if core is None:
+        return
+    async with hass.data[DOMAIN].setdefault('schedule_lock', asyncio.Lock()):
+        plan = core.config.get('schedule', {})
+        now = dt_util.utcnow().timestamp()
+        zone = hass.config.time_zone
+        if 'change' in msg:
+            try:
+                plan = update(plan, msg['change'], now, zone)
+                await core._config_store.async_save({**core.config, 'schedule': plan})
+            except ValueError as exc:
+                connection.send_error(msg['id'], 'invalid_schedule', str(exc))
+                return
+            except Exception:
+                connection.send_error(msg['id'], 'save_failed', 'Could not write the Core schedule to storage.')
+                return
+            core.config['schedule'] = plan
+            await core.async_evaluate('schedule')
+        connection.send_result(msg['id'], {**plan, 'zone':zone, 'now':now, 'active':current(plan,now),
+            'holidays':[r for r in plan.get('holidays',[]) if r['end']>now]})

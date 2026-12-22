@@ -69,7 +69,7 @@ class ZealCorePanel extends HTMLElement {
   _tabs(moduleId) {
     if (moduleId === HOME) {
       const tabs = [{ id: "overview", title: "Overview" }];
-      if (this._info?.is_admin) tabs.push({ id: "setup", title: "Setup" });
+      if (this._info?.is_admin) tabs.push({ id: "schedule", title: "Schedule" }, { id: "setup", title: "Setup" });
       return tabs;
     }
     const module = this._modules.find((m) => m.module_id === moduleId);
@@ -125,7 +125,14 @@ class ZealCorePanel extends HTMLElement {
         role="tab" data-module="${escapeHtml(t.module)}" data-tab="${escapeHtml(t.id)}">${escapeHtml(t.title)}</button>`).join("");
 
     const content = $(".content");
-    if (module === HOME && tab === "overview") this._renderOverview(content);
+    if (module === HOME && tab === "schedule" && this._info?.is_admin) {
+      if (!content.querySelector("[data-schedule]")) {
+        const schedule = controls(this._hass, false);
+        schedule.dataset.schedule = "true";
+        content.replaceChildren(schedule);
+      }
+    }
+    else if (module === HOME && tab === "overview") this._renderOverview(content);
     else if (module === HOME && tab === "setup") this._renderSetup(content);
     else this._renderModuleTab(content, module, tab);
   }
@@ -148,6 +155,7 @@ class ZealCorePanel extends HTMLElement {
       grid.append(wrapper);
     }
     content.replaceChildren(grid);
+    if (this._info?.is_admin && this._modules.some(m=>m.module_id==="sim")) content.append(controls(this._hass,true));
   }
 
   _genericCard(m) {
@@ -355,3 +363,69 @@ const STYLES = `
 `;
 
 if (!customElements.get("zeal-core-panel")) customElements.define("zeal-core-panel", ZealCorePanel);
+
+// Administrative simulation controls. All dates use the site clock.
+function controls(hass, compact) {
+  const root = document.createElement('section');
+  root.className = 'card';
+  root.style.cssText = 'margin:12px 0;max-width:720px';
+  const options = (count, step) => Array.from({length:count}, (_,i)=>'<option>'+String(i*step).padStart(2,'0')+'</option>').join('');
+  const time = (id,title) => '<fieldset style="border:0;padding:8px 0;min-width:0" id="'+id+'"><legend>'+title+'</legend><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input aria-label="'+title+' date" type="date" required><select aria-label="'+title+' hour">'+options(24,1)+'</select> : <select aria-label="'+title+' minute">'+options(12,5)+'</select></div></fieldset>';
+  root.innerHTML = '<h3>'+(compact?'Hot water boost':'Holiday schedule')+' · Simulation</h3>' +
+    (compact ? '<p id="summary"></p><button id="boost" disabled>Boost now</button>' :
+    '<p>One schedule for heating and hot water. Routine DHW pauses while away. Hygiene cycles remain independent. No commands go to Vaillant.</p><div id="list"></div><form><h4 id="title">New holiday</h4><p id="zone"></p><label><input id="now" type="checkbox"> Start now</label>'+time('start','Departure')+time('end','Return')+'<label>Heating minimum (°C) <input id="floor" type="number" min="5" max="25" step="0.5" value="12" required></label><p class="muted">Heating minimum is a planning value. No room heating is controlled.</p><button type="submit" disabled>Save holiday</button> <button type="reset" class="secondary">Clear form</button></form>')+'<div role="status" hidden></div>';
+  const q = s=>root.querySelector(s), output=q('[role=status]'), form=q('form');
+  root.querySelectorAll('select,input:not([type=checkbox])').forEach(el=>el.style.cssText='padding:9px;border-radius:6px;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);font:inherit;max-width:100%');
+  let data, editing, busy=false;
+  const notice=(message,error=false)=>{output.hidden=false;output.textContent=message;output.style.cssText='padding:12px;margin-top:10px;border-radius:8px;'+(error?'background:#ffe1de;color:#861609':'background:#d8f6e3;color:#11542b');if(error)output.scrollIntoView({block:'nearest'});};
+  function parts(ts) {
+    const dt = new Intl.DateTimeFormat('en-GB',{timeZone:data.zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+    const v=Object.fromEntries(dt.formatToParts(new Date(ts*1000)).map(p=>[p.type,p.value]));
+    return [v.year+'-'+v.month+'-'+v.day,v.hour,v.minute];
+  }
+  const fmt=ts=>{const [d,h,m]=parts(ts);return d.split('-').reverse().join('/')+' '+h+':'+m;};
+  const fields=id=>Array.from(q('#'+id).querySelectorAll('input,select'));
+  function render(){
+    if(compact){
+      const on=data.boost_until>data.now;
+      q('#summary').textContent=data.active?'Holiday active until '+fmt(data.active.end)+' · Boost unavailable':on?'Boost requested until '+fmt(data.boost_until):'Up to one hour at the normal cylinder target.';
+      q('#boost').textContent=on?'Cancel boost':'Boost now';
+      q('#boost').disabled=!!data.active;
+      q('#boost').onclick=()=>send({action:on?'cancel_boost':'boost'});
+      return;
+    }
+    q('#zone').textContent=data.zone+' · Five-minute intervals';
+    q('[type=submit]').disabled=false;
+    q('#list').textContent=data.holidays.length?'':'No upcoming holidays.';
+    for(const row of data.holidays){
+      const live=row.start<=data.now;
+      const div=document.createElement('div');div.style.cssText='padding:14px 0;border-bottom:1px solid var(--divider-color)';
+      const p=document.createElement('p');p.textContent=(live?'Active':'Scheduled')+' · '+fmt(row.start)+' – '+fmt(row.end)+' · '+row.floor+' °C';div.append(p);
+      function btn(label,fn){const b=document.createElement('button');b.className='secondary';b.textContent=label;b.onclick=fn;div.append(b);}
+      btn('Edit',()=>{editing=row.key;q('#title').textContent='Edit holiday';q('#now').checked=false;q('#now').disabled=live;q('#start').disabled=live;for(const k of ['start','end'])fields(k).forEach((el,i)=>el.value=parts(row[k])[i]);q('#floor').value=row.floor;output.hidden=true;});
+      btn(live?'End now':'Cancel holiday',()=>{if(confirm('Remove this simulated holiday?'))send({action:'remove',key:row.key});});q('#list').append(div);
+    }
+  }
+  async function send(change){
+    if(busy)return;busy=true;
+    if(change)notice('Saving…');
+    try{
+      data=await hass.callWS({type:'zeal/core/schedule',...(change?{change:{...change,revision:data.revision||0}}:{})});
+      if(change){form?.reset();notice('Saved in simulation. No live equipment changed.');}
+      render();
+    }catch(e){notice((change?'Not saved. ':'Unable to load. ')+(e.message||String(e)),true);}finally{busy=false;}
+  }
+  if(form){
+    q('#now').onchange=()=>q('#start').disabled=q('#now').checked;
+    form.onreset=()=>{editing=undefined;q('#title').textContent='New holiday';q('#now').disabled=q('#start').disabled=false;output.hidden=true;};
+    form.addEventListener('invalid',e=>notice('Not saved. '+(e.target.getAttribute('aria-label')||'Heating minimum')+' — '+e.target.validationMessage,true),true);
+    form.onsubmit=e=>{e.preventDefault();const read=id=>{const [d,h,m]=fields(id).map(el=>el.value);return d+'T'+h+':'+m;};send({action:'save',key:editing,now:q('#now').checked||q('#now').disabled,start:read('start'),end:read('end'),floor:q('#floor').valueAsNumber});};
+  }
+  const timer=setInterval(()=>{
+    if(!root.isConnected){clearInterval(timer);return;}
+    if(!data||busy||compact||editing)return;
+    const now=Date.now()/1000;
+    if(data.holidays.some(r=>(r.start>data.now&&r.start<=now)||(r.end>data.now&&r.end<=now)))send();
+  },15000);
+  send();return root;
+}

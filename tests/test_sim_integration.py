@@ -143,3 +143,26 @@ async def test_opt_in_virtual_cycle(hass, freezer, hass_ws_client, hass_admin_us
                                 "values": {"legionella_enabled": enabled}})
         assert (await client.receive_json())["success"]
         assert heater.charge_until == (60 if enabled else 52)
+
+
+async def test_shared_holiday_and_guest_boost(hass, freezer, hass_ws_client, hass_admin_user):
+    freezer.move_to(datetime(2026, 12, 1, 10, 2, tzinfo=LONDON))
+    await _setup(hass)
+    client = await _client(hass, hass_ws_client, hass_admin_user)
+    core = hass.data[DOMAIN]['core']
+    heater = core.gateway.virtual['sim.water_heater']
+    async def change(i, **kwargs):
+        await client.send_json(dict(id=i,type='zeal/core/schedule',change=kwargs))
+        return await client.receive_json()
+    assert (await change(1,action='boost'))['success']
+    assert heater.charging and heater.charge_until == 52
+    assert (await change(2,action='cancel_boost',revision=1))['success']
+    assert not heater.charging
+    assert (await change(3,action='boost',revision=2))['success']
+    result = await change(4,action='save',now=True,end='2026-12-02T16:05',floor=12,revision=3)
+    assert result['success'], result
+    assert not heater.charging
+    assert result['result']['active']['floor'] == 12
+    assert not (await change(5,action='boost',revision=4))['success']
+    assert (await change(6,action='remove',revision=4,key=result['result']['active']['key']))['success']
+    assert not heater.charging

@@ -156,11 +156,20 @@ class SimHotWaterController:
 
         intents: list[Intent] = []
         reasons: tuple[str, ...]
+        holiday = snapshot.config.get("core_holiday")
         if active:
             reasons = ("sim.hygiene.active",)
             if temp < self.cycle_target or charging:
                 action = Charge(True, self.cycle_target) if temp < self.cycle_target else Charge(False)
                 intents.append(Intent(EQUIPMENT_ID, action, PriorityClass.COMFORT, valid, reasons))
+        elif holiday:
+            reasons = ("sim.holiday",)
+            if charging:
+                intents.append(Intent(EQUIPMENT_ID, Charge(False), PriorityClass.COMFORT, valid, reasons))
+        elif snapshot.config.get("core_boost"):
+            reasons = ("sim.boost",)
+            action = Charge(True, target) if temp < target else Charge(False)
+            intents.append(Intent(EQUIPMENT_ID, action, PriorityClass.COMFORT, valid, reasons))
         elif temp < self.comfort_floor - self.floor_hysteresis:
             reasons = ("sim.charge.below_floor",)
             intents.append(Intent(EQUIPMENT_ID, Charge(True, min(normal_max, self.comfort_floor + 2)),
@@ -188,8 +197,8 @@ class SimHotWaterController:
             reasons = ("sim.idle.satisfied",)
 
         # Cancel or re-bound a continuing virtual charge on expiry or opt-out.
-        if not active and charging and not intents:
-            action = Charge(True, target) if temp < target else Charge(False)
+        if not active and not holiday and charging and not intents:
+            action = Charge(True, target) if temp < target and not snapshot.config.get("boost_ended") else Charge(False)
             reasons = ("sim.charge.normal",)
             intents.append(Intent(EQUIPMENT_ID, action, PriorityClass.COMFORT, valid, reasons))
 
@@ -200,6 +209,10 @@ class SimHotWaterController:
         if shortfall > 0:
             gap = f"{shortfall:.1f}" if shortfall >= 0.1 else "<0.1"
             detail += f" · Shortfall {gap} °C"
+        if holiday:
+            label = "Holiday · bath schedule paused"
+            detail = f"Simulated heating minimum {holiday['floor']:g} °C · Vaillant Away requested in simulation only"
+            ready_state = StatusState.OK
         next_off_peak = next((w for w in snapshot.tariff.windows if w.start > now
                               and snapshot.tariff.current_price is not None
                               and w.price < (snapshot.tariff.current_price or 0)), None)

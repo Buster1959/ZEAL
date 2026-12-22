@@ -33,6 +33,8 @@ MODULE_ID = "sim"
 VERSION = "0.1.4"
 
 REASONS = {
+    "sim.holiday": "Holiday active. Routine hot water paused.",
+    "sim.boost": "Guest boost enabled for the simulated cylinder.",
     "sim.hygiene.disabled": "Simulation disabled. Ordinary limit 52 °C.",
     "sim.hygiene.scheduled": "Awaiting the scheduled window. Ordinary limit 52 °C.",
     "sim.hygiene.active": "Virtual cylinder only. High-temperature window active.",
