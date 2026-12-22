@@ -35,7 +35,19 @@ class ZealSimStatus extends ZealViewElement {
   render() {
     const items = this.zeal?.module?.status?.items || [];
     const h = heater(this.zeal);
-    return `<div class="grid">${items.map((_, i) => `<zeal-readiness-card data-idx="${i}"></zeal-readiness-card>`).join("")}</div>
+    const live = this._hass?.states?.['sensor.zeal_dhw_shadow'];
+    const a = live?.attributes || {};
+    const temp = v => Number.isFinite(v) ? v + ' °C' : '—';
+    const panel = !live ? '' : `<section class="card" style="margin-bottom:16px">
+      <h3>DHW shadow · read only</h3>
+      <strong>${escapeHtml(live.state)}</strong>
+      ${a.timestamp ? ` · ${escapeHtml(a.timestamp.slice(0,19).replace('T',' '))} UK
+      <p>Reference ${temp(a.reference)} · Reported setpoint ${temp(a.setpoint)} · Difference ${temp(a.delta)}</p>
+      <p>Tank ${temp(a.tank)} · ${escapeHtml(a.mode)} · Boost ${escapeHtml(a.boost)}</p>
+      <p>7-day mean ${temp(a.mean)} · Outdoor ${temp(a.outdoor)} · ${escapeHtml(a.source)}</p>` : '<p>Waiting for fresh production data.</p>'}
+      <a style="color:var(--primary-color)" href="/history?entity_id=sensor.zeal_shadow_reference,sensor.zeal_shadow_setpoint,sensor.zeal_shadow_tank,sensor.zeal_shadow_delta,sensor.zeal_dhw_shadow">View comparison history</a>
+    </section>`;
+    return `${panel}<div class="grid">${items.map((_, i) => `<zeal-readiness-card data-idx="${i}"></zeal-readiness-card>`).join("")}</div>
       <section class="card"><h3>Simulated cylinder</h3>
         <p class="muted">${h.temperature != null ? `${h.temperature.toFixed(1)} °C` : "–"} · target ${escapeHtml(h.target_temperature ?? "–")} °C ·
           ${h.charging ? "heating" : "idle"} · ${escapeHtml(h.energy_kwh ?? 0)} kWh heat added</p>
