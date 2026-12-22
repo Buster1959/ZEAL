@@ -129,3 +129,13 @@ def test_ashp_reference_matches_owner_yaml(mean, fallback):
                 value = template.render(ctx).strip()
                 ctx[name] = value == "True" if name == "legionella_night" else value
             assert baseline_target(local, mean, fallback) == int(float(ctx["target"]))
+
+
+def test_bath_shortfall_reasons(controller):
+    for hour, temp, reason in [(10, 51, "waiting"), (16, 45, "protected"), (15, 50, "satisfied")]:
+        result = controller.evaluate(day(at(hour)).equipment(EQUIPMENT_ID, temperature=temp).build())
+        items = {i.item_id: i for i in result.status.items}
+        assert not result.intents
+        assert items["charge"].reason_codes == ("sim.idle." + reason,)
+        assert ("Shortfall" in items["bath"].detail) == (reason != "satisfied")
+        assert items["charge"].state == items["bath"].state

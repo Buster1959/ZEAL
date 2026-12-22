@@ -149,10 +149,23 @@ class SimHotWaterController:
         elif charging and in_protected:
             reasons = ("sim.charge.stop_protected",)
             intents.append(Intent(EQUIPMENT_ID, Charge(False), PriorityClass.COMFORT, valid, reasons))
+        elif projected < self.bath_required:
+            if in_protected:
+                reasons = ("sim.idle.protected",)
+            elif local.time() < self.topup_after:
+                reasons = ("sim.idle.waiting",)
+            else:
+                reasons = ("sim.idle.closed",)
         else:
             reasons = ("sim.idle.satisfied",)
 
         ready_state = StatusState.OK if projected >= self.bath_required else StatusState.AT_RISK
+        shortfall = self.bath_required - projected
+        label = "Bath at risk" if shortfall > 0 else "Bath on track"
+        detail = f"Projected {projected:.1f} °C at bath time (needs {self.bath_required:g} °C)"
+        if shortfall > 0:
+            gap = f"{shortfall:.1f}" if shortfall >= 0.1 else "<0.1"
+            detail += f" · Shortfall {gap} °C"
         next_off_peak = next((w for w in snapshot.tariff.windows if w.start > now
                               and snapshot.tariff.current_price is not None
                               and w.price < (snapshot.tariff.current_price or 0)), None)
@@ -164,11 +177,11 @@ class SimHotWaterController:
         status = ModuleStatus(
             summary=f"Hot water {temp:.1f} °C",
             items=(
-                StatusItem("bath", f"Bath ready {self.bath_time.strftime('%H:%M')}", ready_state,
+                StatusItem("bath", f"{label} · {self.bath_time.strftime('%H:%M')}", ready_state,
                            ("sim.readiness.projected",),
-                           f"Projected {projected:.1f} °C at bath time (needs {self.bath_required:.0f} °C)"),
+                           detail),
                 StatusItem("charge", "Heating now" if charging else "Not heating",
-                           StatusState.OK, reasons),
+                           ready_state, reasons),
                 StatusItem("baseline", "ASHP reference schedule", StatusState.OK, (),
                            f"{local:%H:%M} · {baseline_target(local, self.mean)} °C reference target "
                            f"at {self.mean:g} °C outdoor mean. Comparison only."),
