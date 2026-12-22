@@ -86,14 +86,42 @@ class ZealSimSetup extends ZealViewElement {
       <p class="muted">The storage target is capped by Core's safety limit (52 °C, no mixing valve).</p>
       <form>${FIELDS.map(([k, label, type]) => `<label class="field"><span>${escapeHtml(label)}</span>
         <input name="${k}" type="${type}" ${type === "number" ? 'step="0.5"' : ""} value="${escapeHtml(this._config[k])}"></label>`).join("")}
+        <fieldset style="border:1px solid var(--divider-color);border-radius:12px;padding:16px;margin:20px 0;min-width:0">
+          <legend><strong>Legionella cycle</strong></legend>
+          <p><strong>Simulation only · Cycle blocked</strong></p>
+          <p>Core limits this cylinder to 52 °C because no mixing valve is recorded. Saving these settings cannot heat the cylinder or change manufacturer protection.</p>
+          <label class="field"><span>Interval in days (1–28)</span>
+            <input required type="number" name="legionella_interval_days" step="1" min="1" max="28" value="${escapeHtml(this._config.legionella_interval_days)}"></label>
+          <label class="field"><span>Cycle temperature (60–65 °C)</span>
+            <input required type="number" name="legionella_target" step="1" min="60" max="65" value="${escapeHtml(this._config.legionella_target)}"></label>
+          <p class="muted">These are simulator ranges. HSE guidance for temperature control calls for storage at 60 °C or above. A periodic cycle alone does not verify protection.</p>
+          <output aria-live="polite"></output>
+        </fieldset>
         <div class="row"><button class="primary" type="submit">Save</button><span class="status muted"></span></div></form></section>`;
   }
   afterRender() {
     const form = this.shadowRoot.querySelector("form");
+    const interval = form.elements.legionella_interval_days;
+    const target = form.elements.legionella_target;
+    const preview = () => {
+      const days = interval.valueAsNumber;
+      const period = days === 1 ? "Daily" : "Every " + days + " days";
+      form.querySelector("output").textContent = interval.validity.valid && target.validity.valid
+        ? period + " at " + target.valueAsNumber + " °C · Preview only"
+        : "Enter whole numbers within both ranges.";
+    };
+    form.addEventListener("input", () => {
+      preview();
+      this.shadowRoot.querySelector(".status").textContent = "Unsaved changes";
+    });
+    preview();
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const status = this.shadowRoot.querySelector(".status");
-      const values = {};
+      const values = {
+        legionella_interval_days: interval.valueAsNumber,
+        legionella_target: target.valueAsNumber,
+      };
       for (const [k, , type] of FIELDS) values[k] = type === "number" ? Number(form.elements[k].value) : form.elements[k].value;
       status.className = "status muted"; status.textContent = "Saving…";
       try { this._config = { ...this._config, ...(await this.zeal.callWS("set_config", { values })) }; status.textContent = "Saved."; }

@@ -30,9 +30,10 @@ from .controller import DEFAULTS, EQUIPMENT_ID, SimHotWaterController
 _LOGGER = logging.getLogger(__name__)
 DOMAIN = "zeal_sim"
 MODULE_ID = "sim"
-VERSION = "0.1.0"
+VERSION = "0.1.1"
 
 REASONS = {
+    "sim.hygiene.blocked": "No cycle runs. Manufacturer protection remains unchanged.",
     "sim.charge.below_floor": "Heating: below the daytime minimum.",
     "sim.charge.off_peak": "Heating: cheap off-peak period.",
     "sim.charge.bath_topup": "Heating: top-up so the bath is ready.",

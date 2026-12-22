@@ -30,6 +30,8 @@ EQUIPMENT_ID = "sim.water_heater"
 PLANT_ID = "plant.sim_heat_pump"
 
 DEFAULTS: dict[str, Any] = {
+    "legionella_interval_days": 7,
+    "legionella_target": 60,
     "storage_target": 52.0,       # installer design temperature (ZEAL-019)
     "comfort_floor": 42.0,
     "bath_time": "17:30",
@@ -45,6 +47,15 @@ DEFAULTS: dict[str, Any] = {
 class SimHotWaterController:
     def __init__(self, config: Mapping[str, Any]) -> None:
         values = {**DEFAULTS, **dict(config)}
+        # Preview only. These values must never become Charge intents.
+        days = values["legionella_interval_days"]
+        target = values["legionella_target"]
+        if type(days) is not int or not 1 <= days <= 28:
+            raise ValueError("Enter a Legionella interval of 1 to 28 whole days.")
+        if type(target) is not int or not 60 <= target <= 65:
+            raise ValueError("Enter a whole Legionella target from 60 to 65 °C.")
+        self.hygiene_preview = f"Every {days} days" if days > 1 else "Daily"
+        self.hygiene_preview += f" at {target} °C. Blocked by the 52 °C storage limit."
         self.storage_target = float(values["storage_target"])
         self.comfort_floor = float(values["comfort_floor"])
         self.bath_time = time.fromisoformat(values["bath_time"])
@@ -126,6 +137,8 @@ class SimHotWaterController:
                            f"Projected {projected:.1f} °C at bath time (needs {self.bath_required:.0f} °C)"),
                 StatusItem("charge", "Heating now" if charging else "Not heating",
                            StatusState.OK, reasons),
+                StatusItem("legionella", "Legionella cycle · simulation only", StatusState.AT_RISK,
+                           ("sim.hygiene.blocked",), self.hygiene_preview),
             ),
         )
         return ControllerResult(intents=tuple(intents), plans=plans, status=status)

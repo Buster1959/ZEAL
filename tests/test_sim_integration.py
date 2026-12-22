@@ -101,3 +101,31 @@ async def test_unloading_module_releases_and_removes(hass, freezer):
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert "sim" not in core.registry.modules
     assert "sim.water_heater" not in core.gateway.virtual
+
+
+async def test_legionella_settings_preview_only(hass, freezer, hass_ws_client, hass_admin_user):
+    freezer.move_to(datetime(2026, 12, 1, 14, 0, tzinfo=LONDON))
+    await _setup(hass)
+    client = await _client(hass, hass_ws_client, hass_admin_user)
+    core = hass.data[DOMAIN]["core"]
+    key = "legionella_interval_days"
+    temp = "legionella_target"
+    await client.send_json({"id": 1, "type": "zeal/sim/get_config"})
+    defaults = (await client.receive_json())["result"]
+    assert (defaults[key], defaults[temp]) == (7, 60)
+    for i, bad in enumerate(({key: 0}, {key: 29}, {key: True}, {key: 2.5},
+                             {temp: 59}, {temp: 66}, {temp: None}, {temp: 60.5}), 2):
+        await client.send_json({"id": i, "type": "zeal/sim/set_config", "values": bad})
+        assert not (await client.receive_json())["success"]
+    for i, pair in enumerate(((1, 60), (28, 65), (5, 63)), 10):
+        values = {key: pair[0], temp: pair[1]}
+        await client.send_json({"id": i, "type": "zeal/sim/set_config", "values": values})
+        assert (await client.receive_json())["success"]
+        module = core.registry.modules["sim"]
+        stored = (await module.config_store.async_load())["values"]
+        assert (stored[key], stored[temp]) == pair
+        item = next(x for x in module.status.items if x.item_id == "legionella")
+        assert "Blocked" in item.detail and str(pair[1]) in item.detail
+        heater = core.gateway.virtual["sim.water_heater"]
+        assert heater.target_temperature <= 52
+        assert heater.charge_until is None or heater.charge_until <= 52
