@@ -93,6 +93,7 @@ class ZealSimSetup extends ZealViewElement {
         <p class="muted">The original schedule requests 60 °C from 00:30 until 06:01 on the first Sunday. It allows three hours to reach target and checks again one hour after reaching it.</p>
         <fieldset style="border:1px solid var(--divider-color);border-radius:12px;padding:16px;margin:20px 0;min-width:0">
           <legend><strong>Legionella cycle</strong></legend>
+            <p role="note"><strong>Scalding risk</strong> — During and after a Legionella cycle, water from any hot tap without a thermostatic mixing valve can cause serious burns.</p>
           <p><strong>Simulation only · Cycle blocked</strong></p>
           <p>Core limits this cylinder to 52 °C because no mixing valve is recorded. Saving these settings cannot heat the cylinder or change manufacturer protection.</p>
           <label class="field"><span>Repeat at 00:30</span>
