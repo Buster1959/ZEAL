@@ -8,7 +8,7 @@ demand plan. Not the DHW module; a reference for the contract only.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import datetime, time, timedelta
+from datetime import date, datetime, time, timedelta
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -30,6 +30,8 @@ EQUIPMENT_ID = "sim.water_heater"
 PLANT_ID = "plant.sim_heat_pump"
 
 DEFAULTS: dict[str, Any] = {
+    "legionella_enabled": False,
+    "legionella_start": "",
     "legionella_schedule": "first_sunday",
     "baseline_outdoor_mean": 10,
     "legionella_interval_days": 7,
@@ -71,7 +73,13 @@ def baseline_target(local: datetime, mean=None, outdoor=None) -> int:
 class SimHotWaterController:
     def __init__(self, config: Mapping[str, Any]) -> None:
         values = {**DEFAULTS, **dict(config)}
-        # Preview only. These values must never become Charge intents.
+        self.enabled = values["legionella_enabled"]
+        if type(self.enabled) is not bool:
+            raise ValueError("Choose enabled or disabled.")
+        start = values["legionella_start"]
+        if not isinstance(start, str):
+            raise ValueError("Invalid cycle start date.")
+        self.start = date.fromisoformat(start) if start else None
         days = values["legionella_interval_days"]
         target = values["legionella_target"]
         if type(days) is not int or not 1 <= days <= 28:
@@ -84,7 +92,11 @@ class SimHotWaterController:
             raise ValueError("Choose first Sunday or a fixed interval.")
         if schedule == "first_sunday":
             self.hygiene_preview = "First Sunday of each month"
-        self.hygiene_preview += f" at 00:30 · {target} °C. Blocked by the 52 °C storage limit."
+        self.interval = days if schedule == "interval" else None
+        if self.enabled and self.interval and not self.start:
+            raise ValueError("Select the first cycle date.")
+        self.cycle_target = target
+        self.hygiene_preview += f" · 00:30–06:01 · {target} °C"
         self.mean = values["baseline_outdoor_mean"]
         if type(self.mean) not in (int, float) or not -50 <= self.mean <= 60:
             raise ValueError("Enter a simulated outdoor mean from -50 to 60 °C.")
@@ -99,6 +111,14 @@ class SimHotWaterController:
         self.floor_hysteresis = float(values["floor_hysteresis"])
         if not 30 <= self.comfort_floor < self.storage_target <= 85:
             raise ValueError("comfort_floor must be below storage_target")
+
+    def cycle_active(self, local: datetime) -> bool:
+        if not self.enabled or not time(0, 30) <= local.time() < time(6, 1):
+            return False
+        if self.interval:
+            elapsed = (local.date() - self.start).days
+            return elapsed >= 0 and elapsed % self.interval == 0
+        return local.weekday() == 6 and local.day <= 7
 
     def evaluate(self, snapshot: Snapshot) -> ControllerResult:
         tz = ZoneInfo(snapshot.timezone)
@@ -115,7 +135,10 @@ class SimHotWaterController:
         temp = float(heater.reported.get("temperature", 0))
         charging = bool(heater.reported.get("charging"))
         max_temp = snapshot.safety.limits.get(EQUIPMENT_ID, {}).get("max_temperature")
-        target = min(self.storage_target, max_temp) if max_temp else self.storage_target
+        normal_max = min(52, max_temp if max_temp is not None else 52)
+        target = min(self.storage_target, normal_max)
+        active = self.cycle_active(local) and max_temp is not None and max_temp >= self.cycle_target
+        cycle = "active" if active else "scheduled" if self.enabled else "disabled"
 
         off_peak = next((w for w in snapshot.tariff.windows
                          if w.start <= now < w.end
@@ -133,9 +156,14 @@ class SimHotWaterController:
 
         intents: list[Intent] = []
         reasons: tuple[str, ...]
-        if temp < self.comfort_floor - self.floor_hysteresis:
+        if active:
+            reasons = ("sim.hygiene.active",)
+            if temp < self.cycle_target or charging:
+                action = Charge(True, self.cycle_target) if temp < self.cycle_target else Charge(False)
+                intents.append(Intent(EQUIPMENT_ID, action, PriorityClass.COMFORT, valid, reasons))
+        elif temp < self.comfort_floor - self.floor_hysteresis:
             reasons = ("sim.charge.below_floor",)
-            intents.append(Intent(EQUIPMENT_ID, Charge(True, self.comfort_floor + 2),
+            intents.append(Intent(EQUIPMENT_ID, Charge(True, min(normal_max, self.comfort_floor + 2)),
                                   PriorityClass.COMFORT_FLOOR, valid, reasons))
         elif off_peak is not None and temp < target - 1:
             reasons = ("sim.charge.off_peak",)
@@ -158,6 +186,12 @@ class SimHotWaterController:
                 reasons = ("sim.idle.closed",)
         else:
             reasons = ("sim.idle.satisfied",)
+
+        # Cancel or re-bound a continuing virtual charge on expiry or opt-out.
+        if not active and charging and not intents:
+            action = Charge(True, target) if temp < target else Charge(False)
+            reasons = ("sim.charge.normal",)
+            intents.append(Intent(EQUIPMENT_ID, action, PriorityClass.COMFORT, valid, reasons))
 
         ready_state = StatusState.OK if projected >= self.bath_required else StatusState.AT_RISK
         shortfall = self.bath_required - projected
@@ -185,8 +219,8 @@ class SimHotWaterController:
                 StatusItem("baseline", "ASHP reference schedule", StatusState.OK, (),
                            f"{local:%H:%M} · {baseline_target(local, self.mean)} °C reference target "
                            f"at {self.mean:g} °C outdoor mean. Comparison only."),
-                StatusItem("legionella", "Legionella cycle · simulation only", StatusState.AT_RISK,
-                           ("sim.hygiene.blocked",), self.hygiene_preview),
+                StatusItem("legionella", f"Legionella · {cycle.title()} (simulation)", StatusState.OK,
+                           (f"sim.hygiene.{cycle}",), self.hygiene_preview),
             ),
         )
         return ControllerResult(intents=tuple(intents), plans=plans, status=status)

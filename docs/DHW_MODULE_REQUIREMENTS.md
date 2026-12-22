@@ -71,3 +71,9 @@ Controller hysteresis value (unknown — observe read-only; evidence ≥6 K); wh
 [ASHP Hot Water Temperature](ASHP_HOT_WATER_BASELINE.yaml) is the supplied reference for migration and regression tests. Keep it outside the Home Assistant automation loader. Do not enable a second writer. The simulator compares the reference target using a simulated seven-day mean. It does not operate the plant, deliver notifications or confirm disinfection.
 
 Preserve the fallback to the ASHP outdoor sensor then 10 °C, daily transitions, recovery triggers, mode checks, boost and notification behaviour when evaluating changes. First Sunday means calendar days 1–7, never a fixed four-week interval. On that morning the 04:00 boost trigger still fires with the hygiene target. The 06:01 change can interrupt elevated storage. A three-hour timeout produces an alert, not an automatic retry. The one-hour follow-up is a spot reading with a 2 °C tolerance, not evidence of a continuous hold. Restart reapplication does not resume an interrupted wait. Resolve these limitations and DHWM-008 safeguards before considering live control.
+
+## Simulator 0.1.4 — scheduled Legionella exception
+
+This supersedes the preview-only behaviour for the virtual cylinder. The checkbox defaults to off. With it enabled the selected 60–65 °C target applies from 00:30 inclusive to 06:01 exclusive in local time on the first Sunday, or every N calendar days from a selected date. The virtual equipment ceiling is 65 °C. The controller separately limits ordinary requests to 52 °C or a lower equipment limit. On expiry or opt-out the next evaluation stops or reduces any continuing charge. Stored water may remain hot. Keep the scalding warning visible.
+
+Active describes a simulated time window, without certifying temperature exposure or cycle completion. Production, the independent shadow reference and manufacturer protections are unchanged. Do not use the simulation ceiling for physical equipment.

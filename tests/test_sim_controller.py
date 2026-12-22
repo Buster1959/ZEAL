@@ -139,3 +139,28 @@ def test_bath_shortfall_reasons(controller):
         assert items["charge"].reason_codes == ("sim.idle." + reason,)
         assert ("Shortfall" in items["bath"].detail) == (reason != "satisfied")
         assert items["charge"].state == items["bath"].state
+
+
+def test_cycle_expires_and_respects_limits():
+    config = dict(legionella_enabled=True, legionella_target=63, storage_target=62)
+    def action(day_number, hour, minute, limit=65, **override):
+        c = SimHotWaterController({**config, **override})
+        clock = at(hour, minute).replace(day=day_number)
+        snap = (off_peak(clock).equipment(EQUIPMENT_ID, temperature=48, charging=True)
+                .safety_limit(EQUIPMENT_ID, max_temperature=limit).build())
+        return c.evaluate(snap).intents[0].action
+    for d,h,m in [(6,0,29),(6,6,1),(7,1,0),(13,1,0)]:
+        assert action(d,h,m) == Charge(True,52)
+    for h,m in [(0,30),(4,0),(6,0)]:
+        assert action(6,h,m) == Charge(True,63)
+    assert action(6,1,0,legionella_enabled=False) == Charge(True,52)
+    assert action(6,1,0,50) == Charge(True,50)
+    config.update(legionella_schedule='interval',legionella_start='2026-12-08',legionella_interval_days=3)
+    for d in (5,7,9,10):
+        assert action(d,1,0) == Charge(True,52)
+    for d in (8,11):
+        assert action(d,1,0) == Charge(True,63)
+    with pytest.raises(ValueError):
+        action(8,1,0,legionella_start='')
+    with pytest.raises(ValueError):
+        action(8,1,0,legionella_enabled='false')

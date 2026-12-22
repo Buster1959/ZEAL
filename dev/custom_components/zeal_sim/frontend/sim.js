@@ -95,7 +95,7 @@ class ZealSimSetup extends ZealViewElement {
   }
   render() {
     return `<section class="card"><h3>Simulation settings</h3>
-      <p class="muted">The storage target is capped by Core's safety limit (52 °C, no mixing valve).</p>
+      <p class="muted">Ordinary simulated heating is limited to 52 °C.</p>
       <form>${FIELDS.map(([k, label, type]) => `<label class="field"><span>${escapeHtml(label)}</span>
         <input name="${k}" type="${type}" ${type === "number" ? 'step="0.5"' : ""} value="${escapeHtml(this._config[k])}"></label>`).join("")}
         <h3>ASHP baseline · comparison only</h3>
@@ -106,14 +106,15 @@ class ZealSimSetup extends ZealViewElement {
         <fieldset style="border:1px solid var(--divider-color);border-radius:12px;padding:16px;margin:20px 0;min-width:0">
           <legend><strong>Legionella cycle</strong></legend>
             <p role="note" style="background:#fff0bd;color:#321b06;border:2px solid #a52812;border-left-width:6px;border-radius:10px;padding:12px 16px;line-height:1.5"><strong style="display:block;color:#8f190c;font-size:1.15em;margin-bottom:4px">WARNING! Scalding risk</strong>During and after a Legionella cycle, water from any hot tap without a thermostatic mixing valve can cause serious burns.</p>
-          <p><strong>Simulation only · Cycle blocked</strong></p>
-          <p>Core limits this cylinder to 52 °C because no mixing valve is recorded. Saving these settings cannot heat the cylinder or change manufacturer protection.</p>
+          <label><input type="checkbox" name="legionella_enabled" ${this._config.legionella_enabled ? "checked" : ""}> Enable simulated Legionella cycle</label>
+          <p>Only the virtual cylinder can exceed 52 °C during the scheduled cycle, from 00:30 until 06:01. No live heating or manufacturer settings change.</p>
           <label class="field"><span>Repeat at 00:30</span>
             <select name="legionella_schedule" style="padding:10px;font:inherit;color:inherit;background:var(--card-background-color)">
               <option value="first_sunday">First Sunday of every month</option>
               <option value="interval">Every N days</option>
             </select></label>
-          <label class="field interval"><span>Interval in days (1–28)</span>
+          <label class="field anchor"><span>First cycle date</span><input type="date" name="legionella_start" value="${escapeHtml(this._config.legionella_start || '')}"></label>
+        <label class="field interval"><span>Interval in days (1–28)</span>
             <input required type="number" name="legionella_interval_days" step="1" min="1" max="28" value="${escapeHtml(this._config.legionella_interval_days)}"></label>
           <label class="field"><span>Cycle temperature (60–65 °C)</span>
             <input required type="number" name="legionella_target" step="1" min="60" max="65" value="${escapeHtml(this._config.legionella_target)}"></label>
@@ -124,6 +125,8 @@ class ZealSimSetup extends ZealViewElement {
   }
   afterRender() {
     const form = this.shadowRoot.querySelector("form");
+    const enabled = form.elements.legionella_enabled;
+    const anchor = form.elements.legionella_start;
     const schedule = form.elements.legionella_schedule;
     schedule.value = this._config.legionella_schedule;
     const interval = form.elements.legionella_interval_days;
@@ -131,11 +134,14 @@ class ZealSimSetup extends ZealViewElement {
     const preview = () => {
       const days = interval.valueAsNumber;
       const monthly = schedule.value === "first_sunday";
+      anchor.disabled = monthly;
+      anchor.required = enabled.checked && !monthly;
+      form.querySelector(".anchor").style.display = monthly ? "none" : "";
       interval.disabled = monthly;
       form.querySelector(".interval").style.display = monthly ? "none" : "";
       const period = monthly ? "First Sunday of every month" : days === 1 ? "Daily" : "Every " + days + " days";
       form.querySelector("output").textContent = (monthly || interval.validity.valid) && target.validity.valid
-        ? period + " at 00:30 · " + target.valueAsNumber + " °C · Preview only"
+        ? period + " at 00:30 · " + target.valueAsNumber + " °C" + (enabled.checked ? " · Simulation enabled" : " · Disabled")
         : "Enter whole numbers within both ranges.";
     };
     form.addEventListener("input", () => {
@@ -148,6 +154,8 @@ class ZealSimSetup extends ZealViewElement {
       const status = this.shadowRoot.querySelector(".status");
       const values = {
         baseline_outdoor_mean: form.elements.baseline_outdoor_mean.valueAsNumber,
+        legionella_enabled: enabled.checked,
+        legionella_start: anchor.value,
         legionella_schedule: schedule.value,
         legionella_interval_days: interval.disabled ? this._config.legionella_interval_days : interval.valueAsNumber,
         legionella_target: target.valueAsNumber,

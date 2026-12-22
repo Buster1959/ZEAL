@@ -126,7 +126,20 @@ async def test_legionella_settings_preview_only(hass, freezer, hass_ws_client, h
         stored = (await module.config_store.async_load())["values"]
         assert (stored[key], stored[temp]) == pair
         item = next(x for x in module.status.items if x.item_id == "legionella")
-        assert "Blocked" in item.detail and str(pair[1]) in item.detail
+        assert "Disabled" in item.label and str(pair[1]) in item.detail
         heater = core.gateway.virtual["sim.water_heater"]
         assert heater.target_temperature <= 52
         assert heater.charge_until is None or heater.charge_until <= 52
+
+
+async def test_opt_in_virtual_cycle(hass, freezer, hass_ws_client, hass_admin_user):
+    freezer.move_to(datetime(2026, 12, 6, 1, 0, tzinfo=LONDON))
+    await _setup(hass)
+    client = await _client(hass, hass_ws_client, hass_admin_user)
+    core = hass.data[DOMAIN]["core"]
+    heater = core.gateway.virtual["sim.water_heater"]
+    for i, enabled in enumerate((True, False), 1):
+        await client.send_json({"id": i, "type": "zeal/sim/set_config",
+                                "values": {"legionella_enabled": enabled}})
+        assert (await client.receive_json())["success"]
+        assert heater.charge_until == (60 if enabled else 52)

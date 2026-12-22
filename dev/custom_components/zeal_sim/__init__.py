@@ -30,10 +30,13 @@ from .controller import DEFAULTS, EQUIPMENT_ID, SimHotWaterController
 _LOGGER = logging.getLogger(__name__)
 DOMAIN = "zeal_sim"
 MODULE_ID = "sim"
-VERSION = "0.1.2"
+VERSION = "0.1.4"
 
 REASONS = {
-    "sim.hygiene.blocked": "No cycle runs. Manufacturer protection remains unchanged.",
+    "sim.hygiene.disabled": "Simulation disabled. Ordinary limit 52 °C.",
+    "sim.hygiene.scheduled": "Awaiting the scheduled window. Ordinary limit 52 °C.",
+    "sim.hygiene.active": "Virtual cylinder only. High-temperature window active.",
+    "sim.charge.normal": "Returning to the ordinary storage limit.",
     "sim.charge.below_floor": "Heating: below the daytime minimum.",
     "sim.charge.off_peak": "Heating: cheap off-peak period.",
     "sim.charge.bath_topup": "Heating: top-up so the bath is ready.",
@@ -55,7 +58,7 @@ def build_manifest() -> ModuleManifest:
         version=VERSION,
         contract_versions=("1.0",),
         controller_factory=SimHotWaterController,
-        safety_rules=(SafetyRuleRef("dhw.max_storage_temperature", {"max_temperature": 52}),),
+        safety_rules=(SafetyRuleRef("dhw.max_storage_temperature", {"max_temperature": 65}),),
         views=(
             ViewDeclaration("card", "Hot water", "mdi:water-boiler", "zeal-sim-card",
                             Placement.OVERVIEW_CARD, Permission.STANDARD, 10),
