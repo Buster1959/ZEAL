@@ -1,5 +1,5 @@
 # ZEAL — Core Design Principles
-Version 0.3 · 23 December 2026
+Version 0.4 · 23 December 2026
 
 **Install Core once. Choose only the services the building needs.** A household using just hot water should never have to set up a heating zone, a radiator fan or a room schedule.
 
@@ -13,45 +13,11 @@ Core supports virtual equipment and observation. The DHW learner is in a read-on
 
 ## 1. Proposed ZEAL architecture
 
-The drawing above shows the current trial. This diagram shows the proposed architecture as modules become available. Follow the arrows from the dashboard to the equipment and back to the user.
+![ZEAL Core schedules HEAT, DHW, FLOW and DRY through one safety gateway](https://raw.githubusercontent.com/Buster1959/ZEAL/feat/core-skeleton/docs/ZEAL_PROPOSED.png)
 
-```mermaid
-flowchart TB
-    HA["Home Assistant"] --> UI["ZEAL dashboard"]
-    subgraph CORE["ZEAL Core · shared services"]
-        Manager["Module manager"]
-        Schedule["Universal scheduler"]
-        Away["Occupancy and holidays"]
-        Energy["Energy and tariffs"]
-        Learn["Thermal learning services"]
-        Gate["Equipment arbitration and safety gateway"]
-        Log["Diagnostics and history"]
-    end
-    UI --> Manager
-    Manager -->|Enabled modules| Schedule
-    Away --> Schedule
-    Energy --> Schedule
-    Learn -->|Validated estimates| Schedule
-    subgraph Modules["Optional modules"]
-        Heat["HEAT · rooms"]
-        DHW["DHW · hot water"]
-        Flow["FLOW · airflow"]
-        Dry["DRY · humidity"]
-    end
-    Schedule --> Heat & DHW & Flow & Dry
-    Heat & DHW & Flow & Dry --> Gate
-    Gate -->|Decision and reason| Log
-    Log --> UI
-    Gate -.->|Future authorised control| Plant["Physical equipment"]
-    classDef shared fill:#dbeafe,stroke:#2563eb,color:#172554
-    classDef optional fill:#dcfce7,stroke:#16a34a,color:#14532d
-    classDef safety fill:#fee2e2,stroke:#dc2626,color:#7f1d1d
-    class Manager,Schedule,Away,Energy,Learn,Log shared
-    class Heat,DHW,Flow,Dry optional
-    class Gate safety
-```
+[Open full size](https://raw.githubusercontent.com/Buster1959/ZEAL/feat/core-skeleton/docs/ZEAL_PROPOSED.png) · [Editable Draw.io source](https://github.com/Buster1959/ZEAL/blob/feat/core-skeleton/docs/ZEAL_PROPOSED.drawio)
 
-Blue identifies shared services, green identifies optional modules and red marks the safety boundary. The dotted connection to physical equipment is disabled in the current build. Manual overrides also pass through the gateway.
+Follow one column from the shared scheduler through an optional module to the safety gateway. Blue arrows carry schedules to modules. Green arrows carry equipment requests back to Core. Manual overrides also pass through the gateway. Physical control remains disabled.
 
 ### Division of responsibilities
 
