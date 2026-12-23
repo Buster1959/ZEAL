@@ -7,6 +7,14 @@ const EQUIPMENT = "sim.water_heater";
 const heater = (zeal) => zeal?.module?.equipment?.[EQUIPMENT] || {};
 const item = (zeal, id) => (zeal?.module?.status?.items || []).find((i) => i.item_id === id);
 
+function outdoorWarning(live) {
+  const warning = live?.attributes?.outdoor_warning;
+  if (!warning) return "";
+  const prefix = live.state === "Stale" ? "Last known warning · data stale. " : "";
+  return `<div role="alert" style="margin:12px 0;padding:12px;border-radius:8px;background:#fff3cd;color:#563b00">
+    <strong>⚠ Outdoor temperature fallback</strong><br>${prefix}${escapeHtml(warning)}</div>`;
+}
+
 /** Home overview card. */
 class ZealSimCard extends ZealViewElement {
   styles() {
@@ -22,6 +30,7 @@ class ZealSimCard extends ZealViewElement {
         <span class="spacer"></span><span class="pill">Simulation</span></div>
       <div class="row"><span class="temp">${h.temperature != null ? escapeHtml(h.temperature.toFixed(1)) : "–"} °C</span>
         <span class="muted">${h.charging ? "Heating" : "Not heating"}</span></div>
+      ${outdoorWarning(this._hass?.states?.["sensor.zeal_dhw_shadow"])}
       ${bath ? `<div class="row"><zeal-status-chip state="${escapeHtml(bath.state)}"></zeal-status-chip>${escapeHtml(bath.label)}</div>
                 <div class="muted">${escapeHtml(bath.detail)}</div>` : ""}
       ${charge ? `<div class="muted" style="margin-top:6px">${escapeHtml((charge.reason_codes || []).map((c) => this.zeal.reasons[c] || c).join(" "))}</div>` : ""}
@@ -40,6 +49,7 @@ class ZealSimStatus extends ZealViewElement {
     const temp = v => Number.isFinite(v) ? v + ' °C' : '—';
     const panel = !live ? '' : `<section class="card" style="margin-bottom:16px">
       <h3>DHW shadow · read only</h3>
+      ${outdoorWarning(live)}
       <strong>${escapeHtml(live.state)}</strong>
       ${a.timestamp ? ` · ${escapeHtml(a.timestamp.slice(0,19).replace('T',' '))} UK
       <p>Reference ${temp(a.reference)} · Reported setpoint ${temp(a.setpoint)} · Difference ${temp(a.delta)}</p>
