@@ -1,6 +1,6 @@
 # ZEAL Core and domestic hot water
 
-**System matrix · 22 December 2026** · [Core 0.1.4 and shadow 0.2.0 source](https://github.com/Buster1959/ZEAL/tree/4b2302d6d7bdb756c339b5c262e3cf07ece0f41e) · [Trial procedure](DHW_SHADOW_TRIAL.md)
+**System matrix · 23 December 2026** · [Core 0.1.4 and shadow 0.2.0 source](https://github.com/Buster1959/ZEAL/tree/4b2302d6d7bdb756c339b5c262e3cf07ece0f41e) · [Trial procedure](DHW_SHADOW_TRIAL.md)
 
 **Who controls the cylinder?** The existing Home Assistant automation on VM 101 issues the real commands. VM 105 has two separate jobs. It compares real readings with a reference schedule and runs a virtual cylinder. The learner reads the telemetry. Its estimates do not feed the controller.
 
@@ -66,15 +66,15 @@ Core passes schedule and tariff context to a registered controller. The controll
 
 ## 3. System matrix
 
-**Existing** identifies the production baseline. **Implemented** describes repository code. **Virtual** means simulation only. **Trial pending** requires deployment evidence. **Design** has no operating path yet.
+**Existing** identifies the production baseline. **Implemented** describes repository code. **Virtual** means simulation only. **Trial active** means telemetry is arriving and model validation remains open. **Design** has no operating path yet.
 
 | ID | Owner and function | Inputs → result | Status | Verification or next step |
 |---|---|---|---|---|
 | P1 | VM 101 · [ASHP baseline](ASHP_HOT_WATER_BASELINE.yaml) | Outdoor mean and clock → real target, boost and alerts | Existing | Keep the existing automation as sole ZEAL trial baseline. The YAML is a reference copy. |
-| P2 | VM 101 → 105 · [MQTT bridge](DHW_SHADOW_TRIAL.md) | Six states and timestamp → test broker | Trial path | Check fresh messages and one-way routing. |
+| P2 | VM 101 → 105 · [MQTT bridge](DHW_SHADOW_TRIAL.md) | Six states and timestamp → test broker | Trial active | Fresh snapshots confirmed. Routing unchanged. |
 | O1 | VM 105 · [receiver](../dev/custom_components/zeal_shadow/__init__.py) | Snapshot → reference, setpoint, tank and delta | Implemented | Verify stale detection and comparison after restart. A match cannot prove heating occurred. |
-| L1 | VM 105 · [thermal learner](../dev/custom_components/zeal_shadow/thermal.py) | Tank trend and outdoor band → warming minutes to reported setpoint | Trial pending | Compare with measured rises. Startup delay is excluded. |
-| L2 | VM 105 · same learner | Quiet windows and possible draws → apparent loss in °C/h | Trial pending | Compare overnight cooling with known draws. Suspected draws are excluded, never converted into litres. |
+| L1 | VM 105 · [thermal learner](../dev/custom_components/zeal_shadow/thermal.py) | Tank trend and outdoor band → warming minutes to reported setpoint | Trial active | Compare with measured rises. Startup delay is excluded. |
+| L2 | VM 105 · same learner | Quiet windows and possible draws → apparent loss in °C/h | Trial active | Compare overnight cooling with known draws. Suspected draws are excluded, never converted into litres. |
 | L3 | Cylinder area · optional ambient input | Room reading → loss adjusted by tank-to-room difference | Receiver ready | Fit sensor and map a fresh ambient reading into the publisher. Existing publisher omits it. |
 | C1 | [Core runtime](../custom_components/zeal/runtime.py) | Registration, tariff, time and equipment → controller snapshot | Implemented | Test registration, recovery, timeouts and invalid controller output. |
 | C2 | [Shared schedule](../custom_components/zeal/schedule.py) | Five-minute slots, holiday and boost → shared state | Implemented | Check overlaps, clock changes and boost lockout during holiday. |
@@ -104,6 +104,7 @@ No deployment to production is implied. Record the actual revision on each guest
 | Date | Revision | Evidence | Outstanding |
 |---|---|---|---|
 | 22 Dec 2026 | [4b2302d](https://github.com/Buster1959/ZEAL/commit/4b2302d6d7bdb756c339b5c262e3cf07ece0f41e) | Seven [standalone tests](../tests/test_shadow_thermal.py) passed using synthetic data | Full suite on 203, deploy shadow 0.2.0 to 105, verify sensor freshness and persisted history. |
+| 23 Dec 2026 | [4b2302d](https://github.com/Buster1959/ZEAL/commit/4b2302d6d7bdb756c339b5c262e3cf07ece0f41e) | 203 passed 7 standalone tests and 82 total suite tests at 16ef599 with identical code. Backed up 0.1.0 and verified checksums on 105. HA check and restart passed. Learner observing and comparison refreshed twice. 203 stopped. | Seven-day mean absent. Outdoor fallback in use. Investigate reference difference and verify learning history after sufficient samples. |
 
 For the first trial, inspect `sensor.zeal_dhw_shadow` and `sensor.zeal_dhw_learning`. Record observed heating time, predicted warming time, quiet cooling rate, suspected draws and missing estimates. Three samples per required band can unlock an estimate even within one cycle. That is insufficient evidence of reliable performance across seasons.
 
