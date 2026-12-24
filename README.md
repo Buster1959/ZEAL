@@ -8,6 +8,8 @@ ZEAL is a modular, local Home Assistant system for heating, hot water and (later
 
 > **Development build — no physical control.** This version runs modules in *simulation*, *monitor* and *shadow* modes only. It cannot control real equipment: Core's command gateway refuses every request for non-virtual equipment, and *active* mode is not available. Install it on a **development** Home Assistant, not alongside ZEAL-Heat (both use the `zeal` domain until the planned Heat migration).
 
+[Core 1.0 readiness, scheduler comparison and simulation guide](docs/CORE_V1_READINESS.md)
+
 ## What Core provides
 - Module registry with versioned contract and compatibility checks ([ZEAL-018](docs/MODULE_CONTRACT.md), [ZEAL-020](docs/MODULE_INTERFACE.md))
 - Evaluation loop: modules return *intents*, *demand plans* and *status*; they never call Home Assistant services

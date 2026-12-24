@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 DOMAIN = "zeal"
-CORE_VERSION = "0.1.4"
+CORE_VERSION = "0.1.5"
 PANEL_URL_PATH = "zeal"
 STATIC_URL = "/zeal_static"
 CORE_STATIC_URL = f"{STATIC_URL}/core"

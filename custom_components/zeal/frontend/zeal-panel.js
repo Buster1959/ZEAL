@@ -41,7 +41,7 @@ class ZealCorePanel extends HTMLElement {
     try {
       this._info = await this._hass.callWS({ type: "zeal/core/info" });
       this._unsub = await this._hass.connection.subscribeMessage(
-        (msg) => { this._modules = msg.modules || []; this._render(); },
+        (msg) => { this._installed = msg.modules || []; this._modules = this._installed.filter(m=>m.enabled !== false); this._render(); },
         { type: "zeal/core/subscribe_modules" });
     } catch (err) {
       this._error = err?.message || "ZEAL Core is not available.";
@@ -129,7 +129,10 @@ class ZealCorePanel extends HTMLElement {
       if (!content.querySelector("[data-schedule]")) {
         const schedule = controls(this._hass, false);
         schedule.dataset.schedule = "true";
-        content.replaceChildren(weeklyEditor(this._hass), schedule);
+        const weekly = weeklyEditor(this._hass);
+        weekly.addEventListener("saved", () => schedule.reload());
+        schedule.addEventListener("saved", () => weekly.reload());
+        content.replaceChildren(weekly, schedule);
       }
     }
     else if (module === HOME && tab === "overview") this._renderOverview(content);
@@ -180,9 +183,11 @@ class ZealCorePanel extends HTMLElement {
   }
 
   async _renderSetup(content) {
-    const rows = this._modules.map((m) => `<tr><td><ha-icon icon="${escapeHtml(m.icon)}"></ha-icon> ${escapeHtml(m.name)}</td>
+    const installed = this._installed || [];
+    const rows = installed.map((m) => `<tr><td><label><input type="checkbox" data-enable="${escapeHtml(m.module_id)}" ${m.enabled ? "checked" : ""}> Enabled</label>
+          <div role="status" class="small"></div></td><td><ha-icon icon="${escapeHtml(m.icon)}"></ha-icon> ${escapeHtml(m.name)}</td>
         <td>${escapeHtml(m.version)}</td><td>${escapeHtml(m.contract_version)}</td>
-        <td><select data-mode-for="${escapeHtml(m.module_id)}" aria-label="Operating mode for ${escapeHtml(m.name)}">
+        <td><select ${m.enabled ? "" : "disabled"} data-mode-for="${escapeHtml(m.module_id)}" aria-label="Operating mode for ${escapeHtml(m.name)}">
           ${(this._info?.allowed_modes || []).map((mode) => `<option value="${mode}" ${mode === m.mode ? "selected" : ""}>${MODE_LABELS[mode] || mode}</option>`).join("")}
         </select></td>
         <td><strong>${escapeHtml(m.health || "pending")}</strong>
@@ -193,7 +198,7 @@ class ZealCorePanel extends HTMLElement {
     const tariff = this._info?.tariff;
     content.innerHTML = `
       <section class="card"><h3>Modules</h3>
-        ${this._modules.length ? `<div class="table-wrap"><table><thead><tr><th>Module</th><th>Version</th><th>Contract</th><th>Mode</th><th>Health</th></tr></thead>
+        ${installed.length ? `<div class="table-wrap"><table><thead><tr><th>Use in ZEAL</th><th>Module</th><th>Version</th><th>Contract</th><th>Mode</th><th>Health</th></tr></thead>
         <tbody>${rows}</tbody></table></div>
         <p class="muted small">${Object.entries(MODE_HELP).map(([k, v]) => `<strong>${MODE_LABELS[k]}:</strong> ${v}`).join(" · ")} Active control is not available in this build.</p>`
         : `<p class="muted">No modules installed.</p>`}</section>
@@ -202,6 +207,13 @@ class ZealCorePanel extends HTMLElement {
           .map((w) => ` · ${escapeHtml(w.label || "Window")} ${escapeHtml(w.start)}–${escapeHtml(w.end)} ${(w.price * 100).toFixed(2)}p/kWh`).join("")}</p></section>
       <section class="card"><div class="row"><h3>Recent decisions</h3><span class="spacer"></span>
         <button class="secondary" data-action="refresh-audit">Refresh</button></div><div class="audit">Loading…</div></section>`;
+    if (tariff) {
+      this._tariffEditor ??= tariffEditor(this._hass, tariff, saved => {
+        this._info.tariff = saved;
+        this._render();
+      });
+      content.querySelectorAll("section")[1].append(this._tariffEditor);
+    }
     await this._loadAudit();
   }
 
@@ -314,6 +326,28 @@ class ZealCorePanel extends HTMLElement {
   }
 
   async _onChange(ev) {
+    const toggle = ev.target.closest("input[data-enable]");
+    if (toggle) {
+      const id = toggle.dataset.enable;
+      const enabled = toggle.checked;
+      const module = this._installed.find(m=>m.module_id === id);
+      if (!enabled && !confirm("Disable " + module.name + " in ZEAL? Virtual activity will stop and temporary target selections will end. Weekly schedules, settings and history will be kept.")) {
+        toggle.checked = true;
+        return;
+      }
+      toggle.disabled = true;
+      const feedback = toggle.closest("td").querySelector("[role=status]");
+      feedback.textContent = "Saving…";
+      try {
+        await this._hass.callWS({type:"zeal/core/set_enabled",module_id:id,enabled});
+        if (enabled) this._navigate(id,"setup");
+      } catch (err) {
+        toggle.checked = !enabled;
+        feedback.textContent = err.message || "Could not save module state.";
+        feedback.className = "error";
+      } finally { toggle.disabled = false; }
+      return;
+    }
     const select = ev.target.closest("select[data-mode-for]");
     if (!select) return;
     const moduleId = select.dataset.modeFor;
@@ -411,7 +445,7 @@ function controls(hass, compact) {
     if(change)notice('Saving…');
     try{
       data=await hass.callWS({type:'zeal/core/schedule',...(change?{change:{...change,revision:data.revision||0}}:{})});
-      if(change){form?.reset();notice('Saved in simulation. No live equipment changed.');}
+      if(change){root.dispatchEvent(new Event('saved'));form?.reset();notice('Saved in simulation. No live equipment changed.');}
       render();
     }catch(e){notice((change?'Not saved. ':'Unable to load. ')+(e.message||String(e)),true);}finally{busy=false;}
   }
@@ -427,6 +461,7 @@ function controls(hass, compact) {
     const now=Date.now()/1000;
     if(data.holidays.some(r=>(r.start>data.now&&r.start<=now)||(r.end>data.now&&r.end<=now)))send();
   },15000);
+  root.reload = () => { if (!editing) send(); };
   send();return root;
 }
 
@@ -455,7 +490,21 @@ function weeklyEditor(hass) {
       <button id="save">Save week</button>
     </fieldset>
     <div role="status" style="padding:10px 0"></div>
-    <button id="reload" class="secondary">Reload saved week</button>`;
+    <button id="reload" class="secondary">Reload saved week</button>
+    <fieldset id="temporary" disabled style="border:0;padding:0;min-width:0">
+      <h4>Temporary schedule</h4>
+      <p>Applies to this target only. Home Day follows a weekend timetable. Working from home takes precedence over Home Day. Manual changes take precedence over both. Away pauses routine hot water.</p>
+      <div id="active"></div>
+      <label>Use <select id="kind"><option value="home">Home Day</option>
+        <option value="wfh">Working from home</option><option value="manual">Manual temperature</option></select></label>
+      <label id="whichDay"><select aria-label="Day" id="when"><option value="today">Today from now</option><option value="tomorrow">Tomorrow</option></select></label>
+      <label id="reference">Follow <select id="source"><option value="sunday">Sunday</option><option value="saturday">Saturday</option><option value="normal">Normal day</option><option value="fixed">Fixed temperature</option></select></label>
+      <label id="fixed" hidden>Target °C <input id="degrees" type="number" step="0.1"></label>
+      <label id="length" hidden>Duration <select id="duration"><option value="1">1 hour</option><option value="2">2 hours</option><option value="4">4 hours</option><option value="next">Until next weekly change</option></select></label>
+      <label id="until" hidden>End <select aria-label="End hour" id="hour">${clock(24)}</select> : <select aria-label="End minute" id="minute">${clock(12,5)}</select></label>
+      <p><button id="apply">Apply temporary schedule</button></p>
+      <div id="feedback" role="status"></div>
+    </fieldset>`;
   const q = s => root.querySelector(s);
   const message = (text, error=false) => {
     const box = q("[role=status]");
@@ -500,13 +549,53 @@ function weeklyEditor(hass) {
       el.style.cssText += ";padding:8px;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:6px";
     });
   }
+  const kinds = {home:"Home Day",wfh:"Working from home",manual:"Manual"};
+  const temporaryFields = () => {
+    const kind = q("#kind").value;
+    q("#length").hidden = kind !== "manual";
+    q("#until").hidden = kind !== "wfh";
+    q("#reference").hidden = q("#whichDay").hidden = kind === "manual";
+    q("#fixed").hidden = kind !== "manual" && q("#source").value !== "fixed";
+  };
+  q("#hour").value = "18";
+  q("#kind").onchange = () => {
+    q("#source").value = q("#kind").value === "home" ? "sunday" : "normal";
+    temporaryFields();
+  };
+  q("#source").onchange = temporaryFields;
+  q("#apply").onclick = () => {
+    const kind = q("#kind").value;
+    if (data.selections?.[target]?.[kind]?.end > data.now && !confirm("Replace the existing " + kinds[kind] + " period?")) return;
+    const duration = q("#duration").value;
+    sync(false, {kind, source:q("#source").value, value:q("#degrees").valueAsNumber,
+      duration:duration === "next" ? duration : Number(duration),
+      tomorrow:q("#when").value === "tomorrow", until:q("#hour").value + ":" + q("#minute").value});
+  };
   function selectTarget() {
     target = q("#target").value;
     const saved = data.profiles?.[target];
     week = structuredClone(saved?.days || days.map(() => []));
     q("#enabled").checked = !!saved?.enabled;
     const state = data.weekly_state[target];
+    q("#feedback").textContent = "";
+    q("#feedback").style.cssText = "";
+    q("#temporary").disabled = !saved?.enabled;
+    q("#degrees").value = "";
+    const [min, max] = data.targets[target];
+    Object.assign(q("#degrees"),{min,max,placeholder:min+"–"+max});
+    q("#active").replaceChildren();
     const fmt = ts => new Date(ts*1000).toLocaleString("en-GB", {timeZone:data.zone,weekday:"short",hour:"2-digit",minute:"2-digit"});
+    for (const [kind,row] of Object.entries(data.selections?.[target] || {})) {
+      if (row.end <= data.now) continue;
+      const line = document.createElement("p");
+      line.textContent = kinds[kind]+" · "+(row.source === "fixed" ? row.value+" °C" : row.source)+" · "+fmt(row.start)+" – "+fmt(row.end)+" ";
+      const cancel = document.createElement("button");
+      cancel.className = "secondary";
+      cancel.textContent = "Cancel " + kinds[kind];
+      cancel.onclick = () => sync(false, {kind,cancel:true});
+      line.append(cancel);
+      q("#active").append(line);
+    }
     q("#preview").textContent = data.zone + " · " + (state?.error || (state?.next ?
       `Saved profile at ${fmt(data.now)}: ${state.value} °C · Next ${fmt(state.next.at)} → ${state.next.value} °C` :
       "Weekly schedule disabled"));
@@ -537,29 +626,118 @@ function weeklyEditor(hass) {
     week[dest] = structuredClone(week[day]);
     mark(); renderDay(); message("Copied to " + days[dest] + ". Save week to apply.");
   };
-  async function sync(save=false) {
+  async function sync(save=false, temporary=null) {
+    const feedback = q("#feedback");
+    if (temporary && dirty) {
+      feedback.textContent = "Save or reload your weekly edits first.";
+      return;
+    }
+    q("#temporary").disabled = true;
     q("fieldset").disabled = q("#reload").disabled = true;
     message(save ? "Saving…" : "Loading…");
     try {
       const request = {type:"zeal/core/schedule"};
       if (save) request.change = {action:"weekly", target, revision:data.revision || 0,
         profile:{enabled:q("#enabled").checked, days:week}};
+      if (temporary) request.change = {action:"temporary",target,revision:data.revision||0,...temporary};
       data = await hass.callWS(request);
+      if (request.change) root.dispatchEvent(new Event("saved"));
       q("#target").replaceChildren();
       for (const key of Object.keys(data.targets)) q("#target").add(new Option(key,key));
       if (!q("#target").length) { message("No installed module offers weekly temperatures."); return; }
       if (Object.hasOwn(data.targets,target)) q("#target").value = target;
       selectTarget();
       message(save ? "Week saved in simulation." : "");
+      if (temporary) feedback.textContent = temporary.cancel ? "Cancelled. Schedule recalculated." : "Temporary schedule saved.";
     } catch (err) {
+      if (temporary) {
+        message("");
+        feedback.textContent = "Not saved. " + (err.message || String(err));
+        feedback.style.cssText = "background:#ffe1de;color:#861609;padding:12px";
+        return;
+      }
       message((save ? "Not saved. " : "Unable to load. ") + (err.message || String(err)), true);
     } finally {
+      q("#temporary").disabled = !data?.profiles?.[target]?.enabled;
       q("fieldset").disabled = !q("#target").length;
       q("#reload").disabled = false;
     }
   }
-  q("#save").onclick = () => sync(true);
+  root.reload = () => { if (!dirty && !q("#reload").disabled) sync(); };
+  q("#save").onclick = () => {
+    if (!q("#enabled").checked && Object.values(data.selections?.[target] || {}).some(r=>r.end>data.now)
+        && !confirm("Disabling this week will also end its temporary selections. Continue?")) return;
+    sync(true);
+  };
   q("#reload").onclick = () => { if (discard()) sync(); };
   sync();
+  return root;
+}
+
+function tariffEditor(hass, initial, onSaved) {
+  const root = document.createElement("details");
+  root.innerHTML = `<summary>Edit fixed electricity rates</summary>
+    <fieldset style="border:0;min-width:0;padding:10px 0">
+      <label>Standard p/kWh <input type="number" step="any" id="standard"></label>
+      <p>Enter cheaper periods in local time. An end earlier than the start means the next day. Leave the list empty for a flat rate.</p>
+      <div id="periods"></div>
+      <button class="secondary" id="addRate">Add off-peak period</button>
+      <button id="saveRate">Save tariff</button>
+    </fieldset><div role="status"></div>`;
+  const q = s => root.querySelector(s);
+  const status = q("[role=status]");
+  let revision = initial.revision || 0;
+  const pennies = n => Number((n * 100).toFixed(6));
+  q("#standard").value = pennies(initial.standard_price);
+  function add(window) {
+    const row = document.createElement("div");
+    row.style.cssText = "display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:12px 0";
+    for (const [key, title] of [["start","Start"],["end","End"]]) {
+      const label = document.createElement("label");
+      label.textContent = title + " ";
+      const select = document.createElement("select");
+      for (let m=0; m<1440; m+=5) {
+        const t = [Math.floor(m/60),m%60].map(x=>String(x).padStart(2,"0")).join(":");
+        select.add(new Option(t,t));
+      }
+      select.value = window[key];
+      label.append(select);
+      row.append(label);
+    }
+    const price = document.createElement("input");
+    price.type = "number";
+    price.step = "any";
+    price.style.width = "7em";
+    price.setAttribute("aria-label","Off-peak price in pence");
+    if (window.price != null) price.value = pennies(window.price);
+    const remove = document.createElement("button");
+    remove.textContent = "Remove";
+    remove.className = "secondary";
+    remove.onclick = () => { row.remove(); status.textContent = "Unsaved changes"; };
+    row.append(price, "p/kWh", remove);
+    q("#periods").append(row);
+  }
+  initial.windows.forEach(add);
+  root.oninput = () => { status.textContent = "Unsaved changes"; };
+  q("#addRate").onclick = () => { add({start:"00:00",end:"06:00"}); status.textContent = "Unsaved changes"; };
+  q("#saveRate").onclick = async () => {
+    const windows = Array.from(q("#periods").children, row => {
+      const [start,end] = row.querySelectorAll("select");
+      return {start:start.value, end:end.value, price:row.querySelector("input").valueAsNumber / 100};
+    });
+    const tariff = {standard_price:q("#standard").valueAsNumber / 100, windows};
+    q("fieldset").disabled = true;
+    status.textContent = "Saving…";
+    try {
+      const saved = await hass.callWS({type:"zeal/core/set_tariff",revision,tariff});
+      revision = saved.revision;
+      status.className = "";
+      status.textContent = "Tariff saved for simulation.";
+      onSaved(saved);
+    } catch (err) {
+      status.className = "error";
+      status.textContent = "Not saved. " + (err.message || String(err));
+    } finally { q("fieldset").disabled = false; }
+  };
   return root;
 }

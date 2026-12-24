@@ -30,7 +30,7 @@ from .controller import DEFAULTS, EQUIPMENT_ID, SimHotWaterController
 _LOGGER = logging.getLogger(__name__)
 DOMAIN = "zeal_sim"
 MODULE_ID = "sim"
-VERSION = "0.1.4"
+VERSION = "0.1.5"
 
 REASONS = {
     "sim.holiday": "Holiday active. Routine hot water paused.",

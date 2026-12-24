@@ -32,6 +32,9 @@ def update(plan, request, now, zone, targets=None):
     old = next((r for r in rows if r['key'] == key), None)
     if request.get('revision', 0) != plan.get('revision', 0):
         raise ValueError('Schedule changed elsewhere. Reload before saving.')
+    if action == "temporary":
+        from .weekly import temporary
+        return temporary(plan, request, now, zone, targets or {})
     if action == "weekly":
         from .weekly import change_profile
         return change_profile(plan, request, targets or {})

@@ -77,3 +77,74 @@ def test_weekly_simulation_priority():
     assert run(48)[0].action.until_temperature == 48
     assert run(core_boost=True)[0].action.until_temperature == 52
     assert not run(core_holiday={"floor": 12}, core_boost=True)
+
+
+def test_home_and_working_from_home_do_not_mutate_week():
+    import json
+    from custom_components.zeal.weekly import resolve
+    t = stamp("2027-01-04T09:00+00:00")
+    p = profile((0, "06:00", 43), (0, "11:00", 45), (6, "08:00", 48))
+    targets = {EQUIPMENT_ID: BOUNDS}
+    plan = update({}, dict(action="weekly", target=EQUIPMENT_ID, profile=p), t, ZONE, targets)
+
+    def select(kind, **fields):
+        nonlocal plan
+        request = dict(action="temporary", target=EQUIPMENT_ID, kind=kind,
+                       revision=plan["revision"], **fields)
+        plan = json.loads(json.dumps(update(plan, request, t, ZONE, targets)))
+
+    def read(when=t):
+        return resolve(plan["profiles"][EQUIPMENT_ID], plan["selections"][EQUIPMENT_ID], when, ZONE)
+
+    select("home")
+    assert read()["value"] == 48
+    assert read()["next"] == {"at": t + 15*3600, "value": 45}
+    select("wfh", source="fixed", value=49)
+    assert read()["value"] == 49
+    assert read(t + 9*3600)["value"] == 48
+    select("manual", value=52, duration="next")
+    assert read()["next"] == {"at": t + 7200, "value": 49}
+    assert read(t + 7200)["value"] == 49
+    select("manual", cancel=True)
+    assert read()["reason"] == "wfh"
+    select("wfh", cancel=True)
+    assert read()["reason"] == "home"
+    assert plan["profiles"][EQUIPMENT_ID] == p
+    plan["profiles"][EQUIPMENT_ID]["days"][6][0]["value"] = 47
+    assert read()["value"] == 47
+    select("home", cancel=True)
+    assert read()["value"] == 43
+    with pytest.raises(ValueError):
+        select("manual", duration=3, value=49)
+    with pytest.raises(ValueError):
+        select("wfh", until="09:02")
+
+
+@pytest.mark.parametrize(("day", "hours"), [("2027-03-27", 23), ("2027-10-30", 25)])
+def test_home_tomorrow_local_calendar_day(day, hours):
+    t = datetime.fromisoformat(day + "T12:00").replace(tzinfo=ZoneInfo(ZONE)).timestamp()
+    p = profile((0, "06:00", 45))
+    plan = update({"profiles": {"a": p}}, dict(action="temporary", target="a", kind="home",
+                  tomorrow=True), t, ZONE, {"a": BOUNDS})
+    row = plan["selections"]["a"]["home"]
+    assert row["end"] - row["start"] == hours * 3600
+
+
+def test_weekly_target_respects_protected_period():
+    now = datetime(2027, 1, 4, 16, 30, tzinfo=ZoneInfo(ZONE))
+    snap = (SnapshotBuilder(now).equipment(EQUIPMENT_ID, temperature=44)
+            .config(core_weekly={EQUIPMENT_ID: {"value": 52}}).build())
+    assert not SimHotWaterController({}).evaluate(snap).intents
+
+
+def test_disable_week_does_not_replay_temporary_selection():
+    t = stamp("2027-01-04T09:00+00:00")
+    targets = {"a": BOUNDS}
+    p = profile((0, "06:00", 43))
+    plan = update({"profiles": {"a": p}}, dict(action="temporary", kind="manual", target="a",
+                  duration=4, value=52), t, ZONE, targets)
+    assert plan["selections"]["a"]
+    off = update(plan, dict(action="weekly", revision=1, target="a", profile=dict(p, enabled=False)),
+                 t+1, ZONE, targets)
+    on = update(off, dict(action="weekly", revision=2, target="a", profile=p), t+2, ZONE, targets)
+    assert on["selections"] == {}

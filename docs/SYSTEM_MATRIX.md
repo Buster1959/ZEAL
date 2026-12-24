@@ -1,6 +1,6 @@
 # ZEAL Core and domestic hot water
 
-**System matrix · 23 December 2026** · [Core 0.1.4 and shadow 0.2.0 source](https://github.com/Buster1959/ZEAL/tree/4b2302d6d7bdb756c339b5c262e3cf07ece0f41e) · [Trial procedure](DHW_SHADOW_TRIAL.md)
+**System matrix · 24 December 2026** · [Core 0.1.4 and shadow 0.2.0 source](https://github.com/Buster1959/ZEAL/tree/4b2302d6d7bdb756c339b5c262e3cf07ece0f41e) · [Trial procedure](DHW_SHADOW_TRIAL.md)
 
 **Who controls the cylinder?** The existing Home Assistant automation on VM 101 issues the real commands. VM 105 has two separate jobs. It compares real readings with a reference schedule and runs a virtual cylinder. The learner reads the telemetry. Its estimates do not feed the controller.
 
@@ -64,6 +64,23 @@ flowchart TB
 
 Core passes schedule and tariff context to a registered controller. The controller proposes actions. Core checks them before the gateway can change virtual equipment. Monitor and shadow modes do not actuate equipment. The two diagrams meet at the user reviewing the results, with no automatic handoff from learning to control.
 
+## Development changes awaiting trial
+
+[Core 0.1.5 readiness and scheduler comparison](CORE_V1_READINESS.md) describes the local simulation milestone. The VM 105 diagram above continues to describe the deployed trial.
+
+```mermaid
+flowchart TD
+  Weekly["Weekly targets"] --> Resolve["Core schedule selection"]
+  Home["Home Day and WFH"] --> Resolve
+  Manual["Manual expiry"] --> Resolve
+  Resolve --> Context["Module snapshot"]
+  Energy["Fixed tariff"] --> Context
+  Registry["Enabled modules"] --> Context
+  Context --> Sim["DHW simulator"]
+  Sim --> Checks["Existing safety gateway"]
+  Checks --> Virtual["Virtual cylinder"]
+```
+
 ## 3. System matrix
 
 **Existing** identifies the production baseline. **Implemented** describes repository code. **Virtual** means simulation only. **Trial active** means telemetry is arriving and model validation remains open. **Design** has no operating path yet.
@@ -82,6 +99,9 @@ Core passes schedule and tariff context to a registered controller. The controll
 | D2 | DHW simulator · overrides | Holiday, guest boost and hygiene window → virtual priority decision | Virtual | Check hygiene window expiry, routine limit restoration and scald warning. Simulation cannot certify disinfection. |
 | C3 | [Gateway](../custom_components/zeal/gateway.py) | Checked request → virtual change or refusal | Implemented | Confirm physical targets and active mode remain refused. |
 | C4 | [ZEAL panel](../custom_components/zeal/frontend/zeal-panel.js) | Configuration and status → operator views | Implemented | Review save feedback and distinguish virtual state from observed values. |
+| C5 | [Weekly profiles](../custom_components/zeal/weekly.py) | Declared targets, temporary selections and local time → requested values | Virtual | Exercise Home Day, WFH, clock changes and cancellation. |
+| C6 | Installed module management | Enabled flag → controller participation | Virtual | Restart, preserve settings and reject disabled commands. Download and removal remain open. |
+| C7 | Electricity rates | Local off-peak windows → shared price | Virtual | Test overlapping windows, midnight, flat rates and revision conflicts. |
 | F1 | [Return recovery](DHW_MODULE_REQUIREMENTS.md#holiday-recovery) | Shared deadline and costs → overnight preheat or minimum lead time | Design | Test a 16:00 return with and without tariff savings. |
 | F2 | [Adaptive scheduling](ADAPTIVE_DHW.md) | Validated learning → recovery allowance and cooling forecast | Design | Validate predictions on independent cycles before connecting to scheduling. |
 | F3 | Vaillant and heating coordination | Shared holiday → physical Away, independent recovery and manual boost | Design | Verify device capabilities and ownership before enabling any writes. |

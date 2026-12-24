@@ -143,7 +143,9 @@ class SimHotWaterController:
         off_peak = next((w for w in snapshot.tariff.windows
                          if w.start <= now < w.end
                          and snapshot.tariff.current_price is not None
-                         and w.price <= snapshot.tariff.current_price), None)
+                         and w.price <= snapshot.tariff.current_price
+                         and (snapshot.tariff.standard_price is None
+                              or w.price < snapshot.tariff.standard_price)), None)
         bath_at = datetime.combine(local.date(), self.bath_time, tz)
         if local.time() >= self.bath_time:
             bath_at += timedelta(days=1)
@@ -175,6 +177,11 @@ class SimHotWaterController:
             reasons = ("sim.charge.below_floor",)
             intents.append(Intent(EQUIPMENT_ID, Charge(True, min(normal_max, self.comfort_floor + 2)),
                                   PriorityClass.COMFORT_FLOOR, valid, reasons))
+        elif weekly is not None and in_protected:
+            reasons = ("sim.idle.protected",)
+            if charging:
+                reasons = ("sim.charge.stop_protected",)
+                intents.append(Intent(EQUIPMENT_ID, Charge(False), PriorityClass.COMFORT, valid, reasons))
         elif weekly is not None:
             # Explicit weekly profiles replace routine optimisation only.
             target = min(target, max(self.comfort_floor, weekly))

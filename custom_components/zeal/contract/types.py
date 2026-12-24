@@ -201,6 +201,7 @@ class TariffState:
     current_price: float | None
     windows: tuple[TariffWindow, ...] = ()
     estimate: bool = True
+    standard_price: float | None = None
 
 
 @dataclass(frozen=True, slots=True)

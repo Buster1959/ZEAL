@@ -27,7 +27,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from .schedule import current as current_holiday
-from .weekly import validate, evaluate
+from .weekly import validate, resolve
 
 from .const import (
     AUDIT_MAX_ENTRIES,
@@ -134,6 +134,14 @@ class ModuleRegistry:
         mid = manifest.module_id
         if not is_valid_code(f"{mid}.x") or "." in mid:
             raise RegistrationRejected(f"invalid module id {mid!r}")
+        if not isinstance(manifest.temperature_targets, Mapping):
+            raise RegistrationRejected("Invalid temperature targets")
+        for key, bounds in manifest.temperature_targets.items():
+            if (not isinstance(key, str) or not is_valid_code(f"{mid}.{key}")
+                    or not isinstance(bounds, tuple) or len(bounds) != 2
+                    or not all(type(v) in (int, float) and -273.15 <= v <= 1000 for v in bounds)
+                    or bounds[0] >= bounds[1]):
+                raise RegistrationRejected("Invalid temperature target or limits")
         if mid in self.modules:
             raise RegistrationRejected(f"module {mid!r} is already registered")
         version = best_supported(CONTRACT_VERSION, tuple(manifest.contract_versions))
@@ -247,6 +255,7 @@ class ZealCore:
         self._config_store = Store(hass, STORE_VERSION, STORE_CORE_CONFIG)
         self._audit: deque[dict[str, Any]] = deque(maxlen=AUDIT_MAX_ENTRIES)
         self._lock = asyncio.Lock()
+        self.config_lock = asyncio.Lock()
         self._inflight: dict[str, asyncio.Future] = {}
         self._revision = 0
         self._static_registered: set[str] = set()
@@ -257,6 +266,15 @@ class ZealCore:
         self.config.setdefault("modes", {})
         if not isinstance(self.config["modes"], dict):
             self.config["modes"] = {}
+            self.recovery_error = True
+        disabled = self.config.get("disabled_modules", [])
+        if not isinstance(disabled, list) or not all(isinstance(mid, str) for mid in disabled):
+            self.config["disabled_modules"] = []
+            self.recovery_error = True
+        schedule = self.config.get("schedule", {})
+        if (not isinstance(schedule, dict)
+                or not all(isinstance(schedule.get(k, {}), dict) for k in ("profiles", "selections"))):
+            self.config.pop("schedule", None)
             self.recovery_error = True
         if "tariff" in self.config and not valid_tariff(self.config["tariff"]):
             self.recovery_error = True
@@ -276,15 +294,53 @@ class ZealCore:
         return _tick
 
     # -- configuration -----------------------------------------------------
+    def enabled(self, mid):
+        return mid in self.registry.modules and mid not in self.config.get("disabled_modules", ())
+
+    async def async_set_enabled(self, mid, enabled):
+        async with self.config_lock, self._lock:
+            if mid not in self.registry.modules:
+                raise ValueError("Module is no longer installed.")
+            if self.enabled(mid) == enabled:
+                return
+            module = self.registry.modules[mid]
+            disabled = set(self.config.get("disabled_modules", []))
+            if enabled:
+                disabled.discard(mid)
+            else:
+                disabled.add(mid)
+            updated = dict(self.config, disabled_modules=sorted(disabled))
+            if not enabled:
+                schedule = self.config.get("schedule", {})
+                selections = schedule.get("selections", {})
+                kept = {key: value for key, value in selections.items() if not key.startswith(mid + ".")}
+                if len(kept) != len(selections):
+                    updated["schedule"] = dict(schedule, selections=kept,
+                                               revision=schedule.get("revision", 0) + 1)
+            await self._config_store.async_save(updated)
+            self.config.update(updated)
+            if not enabled:
+                self.gateway.release(mid)
+                module.status = None
+                module.plans = ()
+                module.last_actions.clear()
+                module.last_evaluated = None
+            self.audit("core", "module.enabled" if enabled else "module.disabled", {"module": mid})
+        await self.async_evaluate("module_change")
+
     async def async_set_mode(self, module_id: str, mode: OperatingMode) -> None:
         if mode not in ALLOWED_MODES:
             raise ValueError("Active mode is not available in this build")
-        module = self.registry.modules[module_id]
-        if mode in (OperatingMode.MONITOR, OperatingMode.SHADOW):
-            self.gateway.release(module_id)
-        module.mode = mode
-        self.config["modes"][module_id] = mode.value
-        await self._config_store.async_save(self.config)
+        async with self.config_lock, self._lock:
+            if not self.enabled(module_id):
+                raise ValueError("Enable the module before changing mode.")
+            module = self.registry.modules[module_id]
+            modes = {**self.config["modes"], module_id: mode.value}
+            await self._config_store.async_save(dict(self.config, modes=modes))
+            self.config["modes"] = modes
+            if mode in (OperatingMode.MONITOR, OperatingMode.SHADOW):
+                self.gateway.release(module_id)
+            module.mode = mode
         self.audit("core", "module.mode_changed", {"module": module_id, "mode": mode.value})
         await self.async_evaluate("mode_change")
 
@@ -307,13 +363,13 @@ class ZealCore:
                 windows.append(TariffWindow(start, end, float(w["price"]), bool(cfg.get("estimate"))))
         windows = [w for w in windows if w.end > now]
         current = next((w.price for w in windows if w.start <= now < w.end), cfg.get("standard_price"))
-        return TariffState(current_price=current, windows=tuple(sorted(windows, key=lambda w: w.start)),
+        return TariffState(current_price=current, standard_price=cfg.get("standard_price"), windows=tuple(sorted(windows, key=lambda w: w.start)),
                            estimate=bool(cfg.get("estimate")))
 
     # -- evaluation ----------------------------------------------------------
     def schedule_targets(self):
         return {f"{mid}.{key}": bounds
-                for mid, module in self.registry.modules.items()
+                for mid, module in self.registry.modules.items() if self.enabled(mid)
                 for key, bounds in module.manifest.temperature_targets.items()}
 
     def weekly_state(self, now, owner=None):
@@ -326,8 +382,9 @@ class ZealCore:
                 continue
             try:
                 profile = validate(profiles[key], bounds)
-                result[key] = evaluate(profile, now, self.hass.config.time_zone)
-            except ValueError as exc:
+                selections = self.config["schedule"].get("selections", {}).get(key, {})
+                result[key] = resolve(profile, selections, now, self.hass.config.time_zone)
+            except (ValueError, TypeError, KeyError, AttributeError) as exc:
                 result[key] = {"error": str(exc)}
         return result
 
@@ -371,6 +428,8 @@ class ZealCore:
             self.gateway.advance(now)
             candidates: dict[str, list[tuple[str, Intent]]] = {}
             for mid in sorted(self.registry.modules):
+                if not self.enabled(mid):
+                    continue
                 module = self.registry.modules[mid]
                 result = await self._run_controller(module, now, trigger)
                 if result is None:
@@ -532,7 +591,7 @@ class ZealCore:
             data = hass.data.get(DOMAIN) or {}
             core = data.get("core")
             current = data.get("ws_handlers", {}).get(command)
-            if core is None or current is None or module_id not in core.registry.modules:
+            if core is None or current is None or not core.enabled(module_id):
                 connection.send_error(msg["id"], "module_unavailable", f"{module_id} is not loaded")
                 return
             fn, needs_admin = current
@@ -557,6 +616,9 @@ class ZealCore:
         out = []
         for mid in sorted(self.registry.modules):
             m = self.registry.modules[mid]
+            enabled = self.enabled(mid)
+            if not enabled and not is_admin:
+                continue
             views = [
                 {**_jsonable(asdict(v)),
                  "module_url": (v.module_url or (f"{m.static_url}/{mid}.js" if m.static_url else None))}
@@ -566,10 +628,10 @@ class ZealCore:
             out.append({
                 "module_id": mid, "name": m.manifest.name, "icon": m.manifest.icon,
                 "version": m.manifest.version, "contract_version": m.contract_version,
-                "mode": m.mode.value, "views": views,
+                "mode": m.mode.value, "views": views if enabled else [], "enabled": enabled,
                 "status": _jsonable(asdict(m.status)) if m.status else None,
                 "plans": [_jsonable(asdict(p)) for p in m.plans],
-                "health": ("fault" if m.last_error else
+                "health": ("disabled" if not enabled else "fault" if m.last_error else
                            "healthy" if m.last_evaluated else "pending"),
                 "available": m.last_evaluated is not None and not m.last_error,
                 **({"diagnostics": {

@@ -22,7 +22,7 @@ def _core(hass: HomeAssistant):
 
 @callback
 def async_register(hass: HomeAssistant) -> None:
-    for handler in (ws_info, ws_modules, ws_subscribe, ws_set_mode, ws_audit, ws_evaluate, ws_schedule):
+    for handler in (ws_info, ws_modules, ws_subscribe, ws_set_mode, ws_enabled, ws_tariff, ws_audit, ws_evaluate, ws_schedule):
         websocket_api.async_register_command(hass, handler)
 
 
@@ -129,11 +129,10 @@ async def ws_evaluate(hass: HomeAssistant, connection, msg: dict[str, Any]) -> N
 async def ws_schedule(hass, connection, msg):
     from .schedule import current, update
     from homeassistant.util import dt as dt_util
-    import asyncio
     core = _require_core(connection, msg, hass)
     if core is None:
         return
-    async with hass.data[DOMAIN].setdefault('schedule_lock', asyncio.Lock()):
+    async with core.config_lock:
         plan = core.config.get('schedule', {})
         now = dt_util.utcnow().timestamp()
         zone = hass.config.time_zone
@@ -152,3 +151,59 @@ async def ws_schedule(hass, connection, msg):
         connection.send_result(msg['id'], {**plan, "targets": core.schedule_targets(),
             "weekly_state": core.weekly_state(now), 'zone':zone, 'now':now, 'active':current(plan,now),
             'holidays':[r for r in plan.get('holidays',[]) if r['end']>now]})
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "zeal/core/set_enabled",
+    vol.Required("module_id"): str,
+    vol.Required("enabled"): bool,
+})
+@websocket_api.async_response
+async def ws_enabled(hass, connection, msg):
+    core = _require_core(connection, msg, hass)
+    if core is None:
+        return
+    try:
+        await core.async_set_enabled(msg["module_id"], msg["enabled"])
+    except ValueError as exc:
+        connection.send_error(msg["id"], "invalid_module", str(exc))
+        return
+    except Exception:
+        connection.send_error(msg["id"], "module_error", "Could not finish changing module state. Reload to check the saved state.")
+        return
+    connection.send_result(msg["id"], {"enabled": core.enabled(msg["module_id"])})
+
+
+@websocket_api.require_admin
+@websocket_api.websocket_command({
+    vol.Required("type"): "zeal/core/set_tariff",
+    vol.Required("revision"): int,
+    vol.Required("tariff"): dict,
+})
+@websocket_api.async_response
+async def ws_tariff(hass, connection, msg):
+    from .recovery import fixed_tariff
+
+    core = _require_core(connection, msg, hass)
+    if core is None:
+        return
+    async with core.config_lock:
+        current = core.config["tariff"]
+        if msg["revision"] != current.get("revision", 0):
+            connection.send_error(msg["id"], "stale", "Rates changed elsewhere. Reload before saving.")
+            return
+        try:
+            tariff = fixed_tariff(msg["tariff"])
+        except ValueError as exc:
+            connection.send_error(msg["id"], "invalid_tariff", str(exc))
+            return
+        tariff["revision"] = msg["revision"] + 1
+        try:
+            await core._config_store.async_save(dict(core.config, tariff=tariff))
+        except Exception:
+            connection.send_error(msg["id"], "storage", "Could not save tariff to storage.")
+            return
+        core.config["tariff"] = tariff
+        core.audit("core", "tariff.updated", {"revision": tariff["revision"]})
+    await core.async_evaluate("tariff")
+    connection.send_result(msg["id"], tariff)

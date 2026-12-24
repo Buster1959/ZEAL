@@ -463,3 +463,45 @@ async def test_read_only_decisions_keep_historical_mode(hass, core):
         await core.async_set_mode("a", mode)
     outcomes = [e for e in core.audit_entries() if e["event"] == "intent.outcome"]
     assert [e["mode"] for e in outcomes] == ["monitor", "shadow"]
+
+
+async def test_disabled_module_remains_inactive_on_restart(core):
+    controller = Scripted()
+    spec = manifest("a", controller, temperature_targets={"room": (5, 25)})
+    await core.registry.async_register(spec)
+    await core.async_set_enabled("a", False)
+    restarted = await restart_core(core)
+    await restarted.registry.async_register(spec)
+    await restarted.async_evaluate("restart")
+    assert not restarted.enabled("a")
+    assert controller.calls == 0
+    assert not restarted.schedule_targets()
+    await restarted.async_set_enabled("a", True)
+    assert controller.calls == 1
+    await restarted.async_shutdown()
+
+
+async def test_failed_module_save_preserves_state(core, monkeypatch):
+    await core.registry.async_register(manifest("a", Scripted()))
+
+    async def fail(*args):
+        raise OSError("test")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(type(core._config_store), "async_save", fail)
+        with pytest.raises(OSError):
+            await core.async_set_enabled("a", False)
+    assert core.enabled("a")
+
+
+async def test_weekly_target_isolation(core):
+    for mid in ("a", "b"):
+        await core.registry.async_register(manifest(mid, Scripted(), temperature_targets={"room": (5, 25)}))
+    core.config["schedule"] = {"profiles": {
+        "a.room": {"enabled": True, "days": None},
+        "b.room": {"enabled": True, "days": [[{"at":"06:00","value":19}]] + [[] for _ in range(6)]},
+    }}
+    assert "error" in core.weekly_state(0)["a.room"]
+    state = core.build_snapshot(core.registry.modules["b"], dt_util.now(), "test")
+    assert list(state.config["core_weekly"]) == ["b.room"]
+    assert state.config["core_weekly"]["b.room"]["value"] == 19

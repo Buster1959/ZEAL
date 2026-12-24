@@ -53,3 +53,33 @@ def current_runtime(data, now):
             except (KeyError, TypeError, ValueError, OverflowError):
                 continue
     return {**data, "overrides": active}
+
+
+def fixed_tariff(data):
+    """Validate a daily GBP rate with optional non-overlapping cheaper periods."""
+    if not valid_tariff(data) or len(data["windows"]) > 24:
+        raise ValueError("Enter a standard price and up to 24 valid windows.")
+    standard = data["standard_price"]
+    if not 0 <= standard <= 100:
+        raise ValueError("Enter a standard rate between 0 and 10000 p/kWh.")
+    occupied = set()
+    windows = []
+    for row in data["windows"]:
+        start, end = row["start"], row["end"]
+        values = []
+        for text in (start, end):
+            clock = time.fromisoformat(text)
+            if clock.strftime("%H:%M") != text or clock.minute % 5:
+                raise ValueError("Choose five-minute tariff intervals.")
+            values.append(clock.hour * 60 + clock.minute)
+        if start == end:
+            raise ValueError("Start and end must differ.")
+        if not -100 <= row["price"] < standard:
+            raise ValueError("Off-peak prices must be lower than the standard price.")
+        for offset in range(0, (values[1] - values[0]) % 1440, 5):
+            slot = (values[0] + offset) % 1440
+            if slot in occupied:
+                raise ValueError("Off-peak windows overlap.")
+            occupied.add(slot)
+        windows.append(dict(start=start, end=end, price=row["price"], label="Off-peak"))
+    return dict(standard_price=standard, windows=windows, estimate=False, currency="GBP")

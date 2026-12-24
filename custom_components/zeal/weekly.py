@@ -71,4 +71,97 @@ def change_profile(plan, request, targets):
         raise ValueError("Choose an available schedule target.")
     profiles = dict(plan.get("profiles", {}))
     profiles[target] = validate(request.get("profile"), targets[target])
-    return dict(plan, profiles=profiles, revision=plan.get("revision", 0) + 1)
+    selections = dict(plan.get("selections", {}))
+    if not profiles[target]["enabled"]:
+        selections.pop(target, None)
+    return dict(plan, profiles=profiles, selections=selections, revision=plan.get("revision", 0) + 1)
+
+
+def temporary(plan, request, now, zone, targets):
+    """Store one temporary selection per kind and target, without copying the week."""
+    target = request.get("target")
+    kind = request.get("kind")
+    if not isinstance(target, str) or target not in targets:
+        raise ValueError("Choose an installed target.")
+    if kind not in ("home", "wfh", "manual"):
+        raise ValueError("Choose Home Day, working from home or manual override.")
+    selections = dict(plan.get("selections", {}))
+    rows = {k: v for k, v in selections.get(target, {}).items() if v["end"] > now}
+    if request.get("cancel") is True:
+        rows.pop(kind, None)
+    else:
+        profile = validate(plan.get("profiles", {}).get(target), targets[target])
+        if not profile["enabled"]:
+            raise ValueError("Enable and save the weekly schedule first.")
+        tz = ZoneInfo(zone)
+        day = datetime.fromtimestamp(now, tz).date()
+        start = now
+        if kind == "manual":
+            duration = request.get("duration")
+            if duration == "next":
+                end = evaluate(profile, now, zone)["next"]["at"]
+            elif type(duration) is int and duration in (1, 2, 4):
+                end = now + duration * 3600
+            else:
+                raise ValueError("Select 1, 2, 4 hours or the next weekly change.")
+            source = "fixed"
+        else:
+            if request.get("tomorrow") is True:
+                day += timedelta(days=1)
+                start = _instant(day, "00:00", tz)
+            end = _instant(day + timedelta(days=1), "00:00", tz)
+            if kind == "wfh":
+                from .schedule import slot
+                end = slot(f"{day}T{request.get('until', '18:00')}", zone)
+                if end <= start:
+                    raise ValueError("Choose a future WFH end time.")
+            source = request.get("source", "sunday" if kind == "home" else "normal")
+        if source not in ("sunday", "saturday", "normal", "fixed"):
+            raise ValueError("Choose a supported schedule source.")
+        row = dict(start=start, end=end, source=source)
+        if source == "fixed":
+            row["value"] = _temperature(request.get("value"), targets[target])
+        rows[kind] = row
+    selections[target] = rows
+    return dict(plan, selections=selections, revision=plan.get("revision", 0) + 1)
+
+
+def _effective(profile, selections, now, zone):
+    base = evaluate(profile, now, zone)
+    if not base:
+        return {}
+    tz = ZoneInfo(zone)
+    today = datetime.fromtimestamp(now, tz).date()
+    for kind in ("manual", "wfh", "home"):
+        row = selections.get(kind)
+        if not row or not row["start"] <= now < row["end"]:
+            continue
+        source = row["source"]
+        if source == "fixed":
+            state = dict(value=row["value"], next=None)
+        elif source == "normal":
+            state = base
+        else:
+            # Map the referenced weekday to today. Inherit its previous evening
+            # before the first transition, even if the referenced day is empty.
+            shift = (6 if source == "sunday" else 5) - today.weekday()
+            days = profile["days"]
+            state = evaluate(dict(profile, days=days[shift:] + days[:shift]), now, zone)
+        return dict(state, reason=kind, source=source, until=row["end"])
+    return base
+
+
+def resolve(profile, selections, now, zone):
+    state = _effective(profile, selections, now, zone)
+    if not state:
+        return {}
+    boundaries = [v[k] for v in selections.values() for k in ("start", "end") if v[k] > now]
+    if state["next"]:
+        boundaries.append(state["next"]["at"])
+    for stamp in sorted(set(boundaries)):
+        following = _effective(profile, selections, stamp, zone)
+        if stamp == (state["next"] or {}).get("at") or any(
+                following.get(k) != state.get(k) for k in ("reason", "value", "source")):
+            state["next"] = dict(at=stamp, value=following["value"])
+            break
+    return state
