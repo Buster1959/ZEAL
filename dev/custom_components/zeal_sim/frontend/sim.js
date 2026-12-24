@@ -44,19 +44,13 @@ class ZealSimStatus extends ZealViewElement {
   render() {
     const items = this.zeal?.module?.status?.items || [];
     const h = heater(this.zeal);
-    const live = this._hass?.states?.['sensor.zeal_dhw_shadow'];
+    const live = this._hass?.states?.["sensor.zeal_dhw_shadow"];
     const a = live?.attributes || {};
-    const temp = v => Number.isFinite(v) ? v + ' °C' : '—';
-    const panel = !live ? '' : `<section class="card" style="margin-bottom:16px">
-      <h3>DHW shadow · read only</h3>
+    const panel = `<section class="card" style="margin-bottom:16px"><h3>Domestic hot water · Read only</h3>
       ${outdoorWarning(live)}
-      <strong>${escapeHtml(live.state)}</strong>
-      ${a.timestamp ? ` · ${escapeHtml(a.timestamp.slice(0,19).replace('T',' '))} UK
-      <p>Reference ${temp(a.reference)} · Reported setpoint ${temp(a.setpoint)} · Difference ${temp(a.delta)}</p>
-      <p>Tank ${temp(a.tank)} · ${escapeHtml(a.mode)} · Boost ${escapeHtml(a.boost)}</p>
-      <p>7-day mean ${temp(a.mean)} · Outdoor ${temp(a.outdoor)} · ${escapeHtml(a.source)}</p>` : '<p>Waiting for fresh production data.</p>'}
-      <a style="color:var(--primary-color)" href="/history?entity_id=sensor.zeal_shadow_reference,sensor.zeal_shadow_setpoint,sensor.zeal_shadow_tank,sensor.zeal_shadow_delta,sensor.zeal_dhw_shadow">View comparison history</a>
-    </section>`;
+      <p>${Number.isFinite(a.tank) ? "Measured tank " + a.tank + " °C" : "Tank reading unavailable"}
+      · ${Number.isFinite(a.setpoint) ? "Reported target " + a.setpoint + " °C" : "Target unavailable"}</p>
+      <p class="muted">Production controls the cylinder. The figures below describe the simulation.</p></section>`;
     return `${panel}<div class="grid">${items.map((_, i) => `<zeal-readiness-card data-idx="${i}"></zeal-readiness-card>`).join("")}</div>
       <section class="card"><h3>Simulated cylinder</h3>
         <p class="muted">${h.temperature != null ? `${h.temperature.toFixed(1)} °C` : "–"} · target ${escapeHtml(h.target_temperature ?? "–")} °C ·
@@ -178,7 +172,48 @@ class ZealSimSetup extends ZealViewElement {
   }
 }
 
+class ZealSimDiagnostics extends ZealViewElement {
+  render() {
+    const live = this._hass?.states?.['sensor.zeal_dhw_shadow'];
+    const a = live?.attributes || {};
+    const temp = v => Number.isFinite(v) ? v + ' °C' : '—';
+    const panel = !live ? '' : `<section class="card" style="margin-bottom:16px">
+      <h3>DHW shadow · read only</h3>
+      ${outdoorWarning(live)}
+      <strong>${escapeHtml(live.state)}</strong>
+      ${a.timestamp ? ` · ${escapeHtml(a.timestamp.slice(0,19).replace('T',' '))} UK
+      <p>Reference ${temp(a.reference)} · Reported setpoint ${temp(a.setpoint)} · Difference ${temp(a.delta)}</p>
+      <p>Tank ${temp(a.tank)} · ${escapeHtml(a.mode)} · Boost ${escapeHtml(a.boost)}</p>
+      <p>7-day mean ${temp(a.mean)} · Outdoor ${temp(a.outdoor)} · ${escapeHtml(a.source)}</p>` : '<p>Waiting for fresh production data.</p>'}
+      <a style="color:var(--primary-color)" href="/history?entity_id=sensor.zeal_shadow_reference,sensor.zeal_shadow_setpoint,sensor.zeal_shadow_tank,sensor.zeal_shadow_delta,sensor.zeal_dhw_shadow">View comparison history</a>
+    </section>`;
+    const m = this.zeal?.module || {};
+    const d = m.diagnostics;
+    return panel + `<section class="card"><h3>DHW diagnostics</h3>
+      <p>Module ${escapeHtml(m.version || "—")} · ${escapeHtml(m.mode || "—")} · ${escapeHtml(m.health || "pending")}</p>
+      ${d ? `<p>Errors ${Number(d.errors)} · Timeouts ${Number(d.timeouts)} · Consecutive faults ${Number(d.consecutive_faults)}</p>` : ""}
+      ${!live ? "<p>Shadow comparison is unavailable.</p>" : ""}</section>`;
+  }
+}
+
+class ZealSimLearning extends ZealViewElement {
+  render() {
+    const sensor = this._hass?.states?.["sensor.zeal_dhw_learning"];
+    const a = sensor?.attributes || {};
+    const metric = (value, unit) => Number.isFinite(value) ? value + unit : "No estimate yet";
+    return `<section class="card"><h3>Cylinder learning · Read only</h3>
+      <strong>${escapeHtml(sensor?.state || "Unavailable")}</strong>
+      <p>Time to reported target · ${metric(a.warming_minutes," min")}</p>
+      <p>Natural cooling · ${metric(a.loss_c_per_hour," °C per hour")}</p>
+      <p>Current temperature band · ${Number(a.rise_samples || 0)} heating samples · ${Number(a.loss_samples || 0)} cooling samples</p>
+      <p class="muted">Estimates need at least three samples in each relevant band. Learning does not control the cylinder.</p>
+      <a href="/history?entity_id=sensor.zeal_dhw_learning" style="color:var(--primary-color)">View learning history</a></section>`;
+  }
+}
+
 const define = (n, c) => { if (!customElements.get(n)) customElements.define(n, c); };
 define("zeal-sim-card", ZealSimCard);
 define("zeal-sim-status", ZealSimStatus);
 define("zeal-sim-setup", ZealSimSetup);
+define("zeal-sim-learning", ZealSimLearning);
+define("zeal-sim-diagnostics", ZealSimDiagnostics);

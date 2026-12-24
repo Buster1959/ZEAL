@@ -2,7 +2,7 @@
 
 24 December 2026 · Development only
 
-Core 0.1.5 is a simulation milestone. The module contract has its own version number. Contract 1.0 does not mean the product has passed acceptance.
+Core 0.1.6 is a simulation milestone. The module contract has its own version number. Contract 1.0 does not mean the product has passed acceptance.
 
 ## Scheduler comparison
 
@@ -18,8 +18,8 @@ Sources reviewed include the [visual engine](https://github.com/Buster1959/HA-Vi
 
 ## Try the simulation
 
-1. Open **Home → Schedule** as an administrator. Select the simulated water heater. Add a time and temperature, copy the day if useful, enable the profile and save the week. Changes use five-minute slots in the Home Assistant time zone.
-2. Use **Home Day** for today or tomorrow. Sunday is the default. A live reference follows later edits. A copied day keeps its own values.
+1. Open **DHW → Schedule** as an administrator. Select the simulated water heater. Add a time and temperature, copy the day if useful, enable the profile and save the week. Changes use five-minute slots in the Home Assistant time zone.
+2. Under **DHW → Overrides**, use **Home Day** for today or tomorrow. Sunday is the default. A live reference follows later edits. A copied day keeps its own values.
 3. Apply **Working from home** to the same target. It takes priority until its selected local end time, initially 18:00. A manual target takes priority over both. Applying the same kind again replaces its existing period on that target. Next-change duration uses the next weekly transition at activation.
 4. Cancel a period and check the recalculated schedule. The saved profile preview is a requested temperature. The simulated cylinder can constrain it to its comfort floor and storage ceiling. Hygiene, Away and guest boost are evaluated separately. The simulator checks schedules on evaluation, normally within one minute.
 5. Under **Home → Setup**, adjust the fixed electricity tariff in p/kWh. Cheaper periods may cross midnight. No windows means a flat rate. Saving replaces the estimate for this installation.

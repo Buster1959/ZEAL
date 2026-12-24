@@ -168,6 +168,8 @@ class ModuleManifest:
     icon: str = "mdi:puzzle"
     # Local target key -> inclusive Celsius limits. Core namespaces keys by module.
     temperature_targets: Mapping[str, tuple[float, float]] = field(default_factory=dict)
+    target_labels: Mapping[str, str] = field(default_factory=dict)
+    cylinder_boost: bool = False
 
 
 # --------------------------------------------------------------------------

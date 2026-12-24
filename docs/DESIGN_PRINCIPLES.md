@@ -1,5 +1,5 @@
 # ZEAL — Core Design Principles
-Version 0.4 · 23 December 2026
+Version 0.5 · 24 December 2026
 
 **Install Core once. Choose only the services the building needs.** A household using just hot water should never have to set up a heating zone, a radiator fan or a room schedule.
 
@@ -35,6 +35,23 @@ Core decides when a schedule applies and which requests can proceed. Each module
 | Module registration, storage boundaries and diagnostics | Each module supplies its setup, migrations and supported capabilities. |
 
 **Example — returning at 16:00.** Enter the holiday once. DHW should consider the last cheaper overnight window and forecast cooling until arrival. HEAT should use room recovery times. Core should resolve competing requests for the same heat pump. A change of return time invalidates both old plans.
+
+## Required interface for every ZEAL module
+
+Keep **Home** and every installed, enabled module visible in the header, even when only one module is enabled. Selecting a heading sets the context for the pages below. Disabled modules remain available to administrators in Home → Setup.
+
+| Context | Responsibilities |
+|---|---|
+| Home | Whole-site overview, holidays away, shared tariffs, module management and the decision log |
+| Selected module | Overview, Schedule, Overrides, Learning, Diagnostics and Setup, where supported and permitted |
+| Core | Common editor, calendar, time handling, validation, storage and permissions |
+| Module | Human-readable target labels, supported units, bounds, actions and explanations |
+
+**DHW example.** Choose DHW → Schedule to see the local weekday and a 24-hour timeline with start, end, requested temperature and source. If Wednesday's last entry was 42 °C and Thursday's first change is at 06:00, show 42 °C from midnight to 06:00 and identify Wednesday as the source. If the week is empty, explain that no weekly settings exist. Never substitute an example timetable or the production reference for the user's week.
+
+Show allowed limits beside the field being edited. Keep saved, inactive and unsaved profiles distinct. Keep errors beside Save and retain the draft after a failed save. Provide a readable table alongside colour. Show only controls supported by the selected module. A temperature change does not by itself request a boost.
+
+DHW → Overrides contains guest boost and temporary selections. Home → Holidays holds the shared Away calendar. Learning and Diagnostics show observation and comparison separately from the virtual cylinder. Production retains control during the shadow trial.
 
 ## 2. One scheduler
 

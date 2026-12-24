@@ -30,7 +30,7 @@ from .controller import DEFAULTS, EQUIPMENT_ID, SimHotWaterController
 _LOGGER = logging.getLogger(__name__)
 DOMAIN = "zeal_sim"
 MODULE_ID = "sim"
-VERSION = "0.1.5"
+VERSION = "0.1.6"
 
 REASONS = {
     "sim.holiday": "Holiday active. Routine hot water paused.",
@@ -58,7 +58,9 @@ def build_manifest() -> ModuleManifest:
     return ModuleManifest(
         module_id=MODULE_ID,
         temperature_targets={"water_heater": (35, 52)},
-        name="Hot Water (simulation)",
+        name="DHW",
+        target_labels={"water_heater": "Domestic hot water cylinder"},
+        cylinder_boost=True,
         version=VERSION,
         contract_versions=("1.0",),
         controller_factory=SimHotWaterController,
@@ -66,8 +68,12 @@ def build_manifest() -> ModuleManifest:
         views=(
             ViewDeclaration("card", "Hot water", "mdi:water-boiler", "zeal-sim-card",
                             Placement.OVERVIEW_CARD, Permission.STANDARD, 10),
-            ViewDeclaration("status", "Status", "mdi:water-thermometer", "zeal-sim-status",
+            ViewDeclaration("status", "Overview", "mdi:water-thermometer", "zeal-sim-status",
                             Placement.TAB, Permission.STANDARD, 10),
+            ViewDeclaration("learning", "Learning", "mdi:chart-line", "zeal-sim-learning",
+                            Placement.TAB, Permission.STANDARD, 40),
+            ViewDeclaration("diagnostics", "Diagnostics", "mdi:stethoscope", "zeal-sim-diagnostics",
+                            Placement.TAB, Permission.STANDARD, 50),
             ViewDeclaration("setup", "Setup", "mdi:cog", "zeal-sim-setup",
                             Placement.TAB, Permission.ADMIN, 90),
         ),

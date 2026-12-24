@@ -54,6 +54,11 @@ class ZealCorePanel extends HTMLElement {
     const parts = (this._route?.path || "").split("/").filter(Boolean);
     let module = parts[0] || HOME;
     if (module !== HOME && !this._modules.some((m) => m.module_id === module)) module = HOME;
+    if (module === HOME && parts[1] === "schedule") {
+      const owners = this._modules.filter(m => Object.keys(m.schedule_labels || {}).length);
+      if (owners.length === 1) module = owners[0].module_id;
+      else parts[1] = "holidays";
+    }
     const tabs = this._tabs(module);
     const tab = tabs.some((t) => t.id === parts[1]) ? parts[1] : tabs[0]?.id;
     return { module, tab };
@@ -69,13 +74,17 @@ class ZealCorePanel extends HTMLElement {
   _tabs(moduleId) {
     if (moduleId === HOME) {
       const tabs = [{ id: "overview", title: "Overview" }];
-      if (this._info?.is_admin) tabs.push({ id: "schedule", title: "Schedule" }, { id: "setup", title: "Setup" });
+      if (this._info?.is_admin) tabs.push({ id: "holidays", title: "Holidays" }, { id: "setup", title: "Setup" });
       return tabs;
     }
     const module = this._modules.find((m) => m.module_id === moduleId);
     const views = (module?.views || []).filter((v) => v.placement === "tab");
-    return views.length ? views.map((v) => ({ id: v.view_id, title: v.title, view: v }))
-                        : [{ id: "status", title: "Status" }];
+    const tabs = views.map(v => ({id:v.view_id,title:v.title,view:v}));
+    if (!tabs.length) tabs.push({id:"status",title:"Overview"});
+    if (this._info?.is_admin && Object.keys(module?.schedule_labels || {}).length) {
+      tabs.splice(1, 0, {id:"schedule",title:"Schedule"}, {id:"overrides",title:"Overrides"});
+    }
+    return tabs;
   }
 
   // -------------------------------------------------------------- rendering
@@ -104,35 +113,20 @@ class ZealCorePanel extends HTMLElement {
       return;
     }
 
-    const showSwitcher = this._modules.length > 1;
-    $(".switcher").hidden = !showSwitcher;
-    $(".switcher").innerHTML = showSwitcher ? [{ module_id: HOME, name: "Home", icon: "mdi:home" }, ...this._modules]
-      .map((m) => `<button class="chip ${m.module_id === module ? "active" : ""}" data-module="${escapeHtml(m.module_id)}"
-          aria-pressed="${m.module_id === module}"><ha-icon icon="${escapeHtml(m.icon)}"></ha-icon>${escapeHtml(m.name)}</button>`).join("") : "";
-
-    // With a single module the switcher is hidden; its tabs join Home's.
-    let tabs = this._tabs(module).map((t) => ({ ...t, module }));
-    if (!showSwitcher && this._modules.length === 1) {
-      const only = this._modules[0].module_id;
-      const home = this._tabs(HOME).map((t) => ({ ...t, module: HOME }));
-      const moduleTabs = this._tabs(only).map((t) => ({ ...t, module: only }));
-      const titles = new Set(moduleTabs.map((t) => t.title));
-      // Avoid two tabs with the same name (e.g. module Setup and Core Setup).
-      const rest = home.slice(1).map((t) => (titles.has(t.title) ? { ...t, title: `ZEAL ${t.title.toLowerCase()}` } : t));
-      tabs = [home[0], ...moduleTabs, ...rest];
-    }
+    $(".switcher").setAttribute("aria-label", "ZEAL modules");
+    $(".switcher").innerHTML = [{ module_id: HOME, name: "Home", icon: "mdi:home" }, ...this._modules]
+      .map(m => `<button class="chip ${m.module_id === module ? "active" : ""}" data-module="${escapeHtml(m.module_id)}"
+          aria-pressed="${m.module_id === module}"><ha-icon icon="${escapeHtml(m.icon)}"></ha-icon>${escapeHtml(m.name)}</button>`).join("");
+    const tabs = this._tabs(module).map(t => ({ ...t, module }));
     $(".tabs").innerHTML = tabs.map((t) => `<button class="tab ${t.module === module && t.id === tab ? "active" : ""}"
-        role="tab" data-module="${escapeHtml(t.module)}" data-tab="${escapeHtml(t.id)}">${escapeHtml(t.title)}</button>`).join("");
+        role="tab" aria-selected="${t.id === tab}" data-module="${escapeHtml(t.module)}" data-tab="${escapeHtml(t.id)}">${escapeHtml(t.title)}</button>`).join("");
 
     const content = $(".content");
-    if (module === HOME && tab === "schedule" && this._info?.is_admin) {
-      if (!content.querySelector("[data-schedule]")) {
+    if (module === HOME && tab === "holidays" && this._info?.is_admin) {
+      if (!content.querySelector("[data-holidays]")) {
         const schedule = controls(this._hass, false);
-        schedule.dataset.schedule = "true";
-        const weekly = weeklyEditor(this._hass);
-        weekly.addEventListener("saved", () => schedule.reload());
-        schedule.addEventListener("saved", () => weekly.reload());
-        content.replaceChildren(weekly, schedule);
+        schedule.dataset.holidays = "true";
+        content.replaceChildren(schedule);
       }
     }
     else if (module === HOME && tab === "overview") this._renderOverview(content);
@@ -158,7 +152,7 @@ class ZealCorePanel extends HTMLElement {
       grid.append(wrapper);
     }
     content.replaceChildren(grid);
-    if (this._info?.is_admin && this._modules.some(m=>m.module_id==="sim")) content.append(controls(this._hass,true));
+
   }
 
   _genericCard(m) {
@@ -173,6 +167,20 @@ class ZealCorePanel extends HTMLElement {
   _renderModuleTab(content, moduleId, tabId) {
     const m = this._modules.find((x) => x.module_id === moduleId);
     if (!m) { content.innerHTML = ""; return; }
+    if (this._info?.is_admin && ["schedule","overrides"].includes(tabId) && Object.keys(m.schedule_labels || {}).length) {
+      const key = moduleId + "/" + tabId;
+      if (content.firstElementChild?.dataset.editor === key) return;
+      const editor = weeklyEditor(this._hass, m, tabId === "overrides");
+      editor.dataset.editor = key;
+      content.replaceChildren(editor);
+      if (tabId === "overrides" && m.cylinder_boost) {
+        const boost = controls(this._hass, true);
+        boost.addEventListener("saved", () => editor.reload());
+        editor.addEventListener("saved", () => boost.reload());
+        content.append(boost);
+      }
+      return;
+    }
     const view = this._tabs(moduleId).find((t) => t.id === tabId)?.view;
     if (view && view.module_url) { content.replaceChildren(this._viewElement(m, view)); return; }
     content.innerHTML = `<div class="grid">${(m.status?.items || []).map((_, idx) => `<zeal-readiness-card data-idx="${idx}"></zeal-readiness-card>`).join("")}</div>`;
@@ -265,7 +273,7 @@ class ZealCorePanel extends HTMLElement {
       el.className = "view-host";
       el.innerHTML = `<p class="muted">Loading ${escapeHtml(view.title)}…</p>`;
       this._elements.set(key, el);
-      this._load(view.module_url).then(() => {
+      this._load(view.module_url + (view.module_url.includes("?") ? "&" : "?") + "v=" + encodeURIComponent(module.version)).then(() => {
         if (!customElements.get(view.element)) throw new Error(`${view.element} is not defined`);
         const inner = document.createElement(view.element);
         el.replaceChildren(inner);
@@ -467,33 +475,36 @@ function controls(hass, compact) {
 
 // Independent drafts keep the revision they were loaded from, even if another
 // editor changes the shared schedule while a user is editing.
-function weeklyEditor(hass) {
+function weeklyEditor(hass, module, overrides) {
   const root = document.createElement("section");
   root.className = "card";
   root.style.maxWidth = "720px";
   const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
   const clock = (n, step = 1) => Array.from({length:n}, (_, i) =>
     `<option>${String(i * step).padStart(2, "0")}</option>`).join("");
-  root.innerHTML = `<h3>Weekly temperatures · Simulation</h3>
+  root.innerHTML = `<h3 id="editorTitle"></h3>
+    <label id="targetLabel">Target <select id="target"></select></label>
+    <p id="preview"></p><div id="weekly">
     <p class="muted">Each setting lasts until the next change, including across empty days.
     Enabling a profile replaces routine optimisation for this target. Safety limits, holiday,
     boost and comfort protection still apply.</p>
     <fieldset disabled style="border:0;padding:0;min-width:0">
-      <label>Target <select id="target"></select></label>
+
       <label><input type="checkbox" id="enabled"> Enable schedule</label>
-      <p id="preview"></p>
+
       <div id="days" style="display:flex;flex-wrap:wrap;gap:4px"></div>
-      <h4 id="day"></h4><div id="rows"></div>
+      <h4 id="day"></h4><div id="timeline"></div>
+      <h4>Edit changes</h4><div id="rows"></div>
       <button class="secondary" id="add">Add change</button>
       <p><label>Copy this day to <select id="copyTo"></select></label>
       <button id="copy" class="secondary">Copy</button></p>
       <button id="save">Save week</button>
     </fieldset>
-    <div role="status" style="padding:10px 0"></div>
+    </div><div role="status" style="padding:10px 0"></div>
     <button id="reload" class="secondary">Reload saved week</button>
     <fieldset id="temporary" disabled style="border:0;padding:0;min-width:0">
       <h4>Temporary schedule</h4>
-      <p>Applies to this target only. Home Day follows a weekend timetable. Working from home takes precedence over Home Day. Manual changes take precedence over both. Away pauses routine hot water.</p>
+      <p>Applies to this target only. Home Day follows a weekend timetable. Working from home takes precedence over Home Day. Manual changes take precedence over both. Away takes priority over routine schedules.</p>
       <div id="active"></div>
       <label>Use <select id="kind"><option value="home">Home Day</option>
         <option value="wfh">Working from home</option><option value="manual">Manual temperature</option></select></label>
@@ -511,12 +522,67 @@ function weeklyEditor(hass) {
     box.textContent = text;
     box.style.cssText = error ? "padding:12px;background:#ffe1de;color:#861609;border-radius:6px" : "padding:10px 0";
   };
-  let data, target, week, day = 0, dirty = false;
-  const mark = () => { dirty = true; message("Unsaved changes"); };
+  q("#weekly").hidden = overrides;
+  q("#temporary").hidden = !overrides;
+  q("#editorTitle").textContent = module.name + (overrides ? " · Overrides" : " · Weekly schedule");
+  q("#reload").textContent = overrides ? "Refresh overrides" : "Reload saved week";
+  let data, target, week, day, dirty = false;
+  const mark = () => { dirty = true; message("Unsaved changes"); drawTimeline(); };
   const discard = () => !dirty || confirm("Discard unsaved weekly changes?");
+  function drawTimeline() {
+    const box = q("#timeline");
+    box.replaceChildren();
+    const [min,max] = data.targets[target];
+    const sorted = i => [...week[i]].sort((a,b)=>a.at.localeCompare(b.at));
+    const rows = sorted(day);
+    if (!week.some(d=>d.length)) {
+      box.textContent = "No weekly temperatures have been set. Add a change below or copy another day.";
+      return;
+    }
+    if (week.some(d=>d.some(r=>!Number.isFinite(r.value) || r.value<min || r.value>max) ||
+        new Set(d.map(r=>r.at)).size !== d.length)) {
+      box.textContent = "Complete each temperature and use a different time for every change to preview the day.";
+      return;
+    }
+    if (rows[0]?.at !== "00:00") {
+      for(let offset=1;offset<=7;offset++) {
+        const i=(day+7-offset)%7, previous=sorted(i).at(-1);
+        if (previous) { rows.unshift({at:"00:00",value:previous.value,from:days[i]}); break; }
+      }
+    }
+    const caption=document.createElement("p");
+    caption.textContent = dirty ? "Unsaved weekly preview" : q("#enabled").checked ?
+      "Requested weekly temperatures before overrides and equipment limits" : "Saved week · inactive";
+    const bar=document.createElement("div");
+    bar.style.cssText="display:flex;height:24px;overflow:hidden;border-radius:6px";
+    bar.setAttribute("aria-hidden","true");
+    const ticks=document.createElement("div");
+    ticks.style.cssText="display:flex;justify-content:space-between;font-size:12px;margin:5px 0 12px";
+    for (const time of ["00:00","06:00","12:00","18:00","24:00"]) {
+      const label=document.createElement("span"); label.textContent=time; ticks.append(label);
+    }
+    const table=document.createElement("table");
+    table.innerHTML="<thead><tr><th>From</th><th>Until</th><th>Target</th><th>Source</th></tr></thead>";
+    const body=table.createTBody();
+    const minutes=t=>Number(t.slice(0,2))*60+Number(t.slice(3));
+    rows.forEach((row,index)=>{
+      const end=rows[index+1]?.at || "24:00";
+      const color="hsl("+Math.round(210-195*(row.value-min)/(max-min))+" 72% 42%)";
+      const segment=document.createElement("div");
+      segment.style.cssText="background:"+color+";flex:"+ (minutes(end)-minutes(row.at)) +";box-shadow:inset 1px 0 #ffffffaa";
+      bar.append(segment);
+      const tr=body.insertRow();
+      for (const value of [row.at,end,row.value+" °C",row.from ? "From "+row.from : "Weekly"]) tr.insertCell().textContent=value;
+      tr.cells[0].style.borderLeft="5px solid "+color;
+    });
+    const scroll=document.createElement("div");
+    scroll.className="table-wrap";scroll.append(table);
+    box.append(caption,bar,ticks,scroll);
+  }
   function renderDay() {
     const [min, max] = data.targets[target];
-    q("#day").textContent = days[day] + " · " + min + "–" + max + " °C";
+    q("#day").textContent = days[day];
+    drawTimeline();
     q("#days").replaceChildren();
     q("#copyTo").replaceChildren();
     days.forEach((name, i) => {
@@ -528,13 +594,13 @@ function weeklyEditor(hass) {
       q("#days").append(b);
       if (i !== day) q("#copyTo").add(new Option(name, i));
     });
-    q("#rows").textContent = week[day].length ? "" : "Continues the previous setting.";
+    q("#rows").replaceChildren();
     week[day].forEach((row, i) => {
       const line = document.createElement("div");
       line.style.cssText = "display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0";
       line.innerHTML = `<select aria-label="Hour ${i+1}">${clock(24)}</select> :
         <select aria-label="Minute ${i+1}">${clock(12,5)}</select>
-        <input aria-label="Temperature ${i+1}" type="number" step="0.1" style="width:6em"> °C
+        <input aria-label="Temperature ${i+1}" type="number" step="0.1" style="width:6em"> °C <small class="muted">Allowed ${min}–${max} °C</small>
         <button class="secondary">Remove</button>`;
       const [h,m] = line.querySelectorAll("select");
       [h.value, m.value] = row.at.split(":");
@@ -573,6 +639,7 @@ function weeklyEditor(hass) {
   };
   function selectTarget() {
     target = q("#target").value;
+    if (day == null) day = days.indexOf(new Intl.DateTimeFormat("en-GB",{weekday:"long",timeZone:data.zone}).format(new Date(data.now*1000)));
     const saved = data.profiles?.[target];
     week = structuredClone(saved?.days || days.map(() => []));
     q("#enabled").checked = !!saved?.enabled;
@@ -598,7 +665,8 @@ function weeklyEditor(hass) {
     }
     q("#preview").textContent = data.zone + " · " + (state?.error || (state?.next ?
       `Saved profile at ${fmt(data.now)}: ${state.value} °C · Next ${fmt(state.next.at)} → ${state.next.value} °C` :
-      "Weekly schedule disabled"));
+      (overrides ? "Enable and save a week under Schedule to use temporary temperatures." : "Weekly schedule disabled")));
+    if (data.active) q("#preview").textContent += " · Away is active. Routine targets are paused.";
     dirty = false;
     renderDay();
   }
@@ -632,7 +700,7 @@ function weeklyEditor(hass) {
       feedback.textContent = "Save or reload your weekly edits first.";
       return;
     }
-    q("#temporary").disabled = true;
+    q("#target").disabled = q("#temporary").disabled = true;
     q("fieldset").disabled = q("#reload").disabled = true;
     message(save ? "Saving…" : "Loading…");
     try {
@@ -643,9 +711,12 @@ function weeklyEditor(hass) {
       data = await hass.callWS(request);
       if (request.change) root.dispatchEvent(new Event("saved"));
       q("#target").replaceChildren();
-      for (const key of Object.keys(data.targets)) q("#target").add(new Option(key,key));
+      for (const [key,label] of Object.entries(module.schedule_labels)) {
+        if (Object.hasOwn(data.targets,key)) q("#target").add(new Option(label,key));
+      }
+      q("#targetLabel").hidden = q("#target").length < 2;
       if (!q("#target").length) { message("No installed module offers weekly temperatures."); return; }
-      if (Object.hasOwn(data.targets,target)) q("#target").value = target;
+      if (Object.hasOwn(module.schedule_labels,target) && Object.hasOwn(data.targets,target)) q("#target").value = target;
       selectTarget();
       message(save ? "Week saved in simulation." : "");
       if (temporary) feedback.textContent = temporary.cancel ? "Cancelled. Schedule recalculated." : "Temporary schedule saved.";
@@ -659,6 +730,7 @@ function weeklyEditor(hass) {
       message((save ? "Not saved. " : "Unable to load. ") + (err.message || String(err)), true);
     } finally {
       q("#temporary").disabled = !data?.profiles?.[target]?.enabled;
+      q("#target").disabled = false;
       q("fieldset").disabled = !q("#target").length;
       q("#reload").disabled = false;
     }

@@ -23,7 +23,7 @@ ZEAL is a modular, local Home Assistant system for heating, hot water and (later
 3. Restart HA, then **Settings → Devices & services → Add integration → ZEAL**, then add **ZEAL Simulation**.
 4. Open **ZEAL** in the sidebar.
 
-The simulation module models a 236 L cylinder (≈6 kW charge, standing loss from the BES 250 data), heats in the off-peak window, tops up before the evening bath when needed and stays out of the protected 16:00–19:00 period. Use *Status → Simulate a bath* to test.
+The simulation module models a 236 L cylinder (≈6 kW charge, standing loss from the BES 250 data), heats in the off-peak window, tops up before the evening bath when needed and stays out of the protected 16:00–19:00 period. Use *DHW → Overview → Simulate a bath* to test.
 
 ## Writing a module
 See [ZEAL-020](docs/MODULE_INTERFACE.md) and `dev/custom_components/zeal_sim` as the reference:

@@ -260,3 +260,20 @@ async def test_non_admin_cannot_change_site_policy(hass, hass_ws_client, hass_re
         result = await client.receive_json()
         assert not result["success"]
         assert result["error"]["code"] == "unauthorized"
+
+
+async def test_module_navigation_scopes_schedule_and_admin_actions(hass):
+    await _setup(hass)
+    core = hass.data[DOMAIN]["core"]
+    admin, = core.describe_modules(True)
+    assert admin["name"] == "DHW"
+    assert admin["schedule_labels"] == {"sim.water_heater": "Domestic hot water cylinder"}
+    assert admin["cylinder_boost"]
+    assert [v["title"] for v in admin["views"] if v["placement"] == "tab"] == [
+        "Overview", "Learning", "Diagnostics", "Setup"]
+    standard, = core.describe_modules(False)
+    assert not standard["schedule_labels"] and not standard["cylinder_boost"]
+    assert all(v["title"] != "Setup" for v in standard["views"])
+    await core.async_set_enabled("sim", False)
+    disabled, = core.describe_modules(True)
+    assert not disabled["schedule_labels"] and not disabled["cylinder_boost"]

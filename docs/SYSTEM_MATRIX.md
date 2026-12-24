@@ -66,7 +66,7 @@ Core passes schedule and tariff context to a registered controller. The controll
 
 ## Development changes awaiting trial
 
-[Core 0.1.5 readiness and scheduler comparison](CORE_V1_READINESS.md) describes the local simulation milestone. The VM 105 diagram above continues to describe the deployed trial.
+[Core 0.1.6 readiness and scheduler comparison](CORE_V1_READINESS.md) describes the local simulation milestone. The VM 105 diagram above continues to describe the deployed trial.
 
 ```mermaid
 flowchart TD
@@ -102,6 +102,7 @@ flowchart TD
 | C5 | [Weekly profiles](../custom_components/zeal/weekly.py) | Declared targets, temporary selections and local time → requested values | Virtual | Exercise Home Day, WFH, clock changes and cancellation. |
 | C6 | Installed module management | Enabled flag → controller participation | Virtual | Restart, preserve settings and reject disabled commands. Download and removal remain open. |
 | C7 | Electricity rates | Local off-peak windows → shared price | Virtual | Test overlapping windows, midnight, flat rates and revision conflicts. |
+| C8 | Module navigation | Enabled modules and permissions → scoped tabs, timeline and source table | Virtual | Confirm Home and DHW remain separate with one installed module. Check inactive and empty weeks. |
 | F1 | [Return recovery](DHW_MODULE_REQUIREMENTS.md#holiday-recovery) | Shared deadline and costs → overnight preheat or minimum lead time | Design | Test a 16:00 return with and without tariff savings. |
 | F2 | [Adaptive scheduling](ADAPTIVE_DHW.md) | Validated learning → recovery allowance and cooling forecast | Design | Validate predictions on independent cycles before connecting to scheduling. |
 | F3 | Vaillant and heating coordination | Shared holiday → physical Away, independent recovery and manual boost | Design | Verify device capabilities and ownership before enabling any writes. |

@@ -629,6 +629,11 @@ class ZealCore:
                 "module_id": mid, "name": m.manifest.name, "icon": m.manifest.icon,
                 "version": m.manifest.version, "contract_version": m.contract_version,
                 "mode": m.mode.value, "views": views if enabled else [], "enabled": enabled,
+                "schedule_labels": {
+                    f"{mid}.{key}": m.manifest.target_labels.get(key, key.replace("_", " ").title())
+                    for key in m.manifest.temperature_targets if enabled and is_admin
+                },
+                "cylinder_boost": enabled and is_admin and m.manifest.cylinder_boost,
                 "status": _jsonable(asdict(m.status)) if m.status else None,
                 "plans": [_jsonable(asdict(p)) for p in m.plans],
                 "health": ("disabled" if not enabled else "fault" if m.last_error else
