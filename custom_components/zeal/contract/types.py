@@ -166,6 +166,8 @@ class ModuleManifest:
     reason_codes: Mapping[str, str] = field(default_factory=dict)
     reconcile_interval: timedelta = timedelta(minutes=15)
     icon: str = "mdi:puzzle"
+    # Local target key -> inclusive Celsius limits. Core namespaces keys by module.
+    temperature_targets: Mapping[str, tuple[float, float]] = field(default_factory=dict)
 
 
 # --------------------------------------------------------------------------

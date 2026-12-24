@@ -139,7 +139,7 @@ async def ws_schedule(hass, connection, msg):
         zone = hass.config.time_zone
         if 'change' in msg:
             try:
-                plan = update(plan, msg['change'], now, zone)
+                plan = update(plan, msg['change'], now, zone, core.schedule_targets())
                 await core._config_store.async_save({**core.config, 'schedule': plan})
             except ValueError as exc:
                 connection.send_error(msg['id'], 'invalid_schedule', str(exc))
@@ -149,5 +149,6 @@ async def ws_schedule(hass, connection, msg):
                 return
             core.config['schedule'] = plan
             await core.async_evaluate('schedule')
-        connection.send_result(msg['id'], {**plan, 'zone':zone, 'now':now, 'active':current(plan,now),
+        connection.send_result(msg['id'], {**plan, "targets": core.schedule_targets(),
+            "weekly_state": core.weekly_state(now), 'zone':zone, 'now':now, 'active':current(plan,now),
             'holidays':[r for r in plan.get('holidays',[]) if r['end']>now]})

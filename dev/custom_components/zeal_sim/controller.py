@@ -157,6 +157,7 @@ class SimHotWaterController:
         intents: list[Intent] = []
         reasons: tuple[str, ...]
         holiday = snapshot.config.get("core_holiday")
+        weekly = snapshot.config.get("core_weekly", {}).get(EQUIPMENT_ID, {}).get("value")
         if active:
             reasons = ("sim.hygiene.active",)
             if temp < self.cycle_target or charging:
@@ -174,6 +175,13 @@ class SimHotWaterController:
             reasons = ("sim.charge.below_floor",)
             intents.append(Intent(EQUIPMENT_ID, Charge(True, min(normal_max, self.comfort_floor + 2)),
                                   PriorityClass.COMFORT_FLOOR, valid, reasons))
+        elif weekly is not None:
+            # Explicit weekly profiles replace routine optimisation only.
+            target = min(target, max(self.comfort_floor, weekly))
+            reasons = ("sim.weekly",)
+            if temp < target - 1 or charging:
+                action = Charge(True, target) if temp < target else Charge(False)
+                intents.append(Intent(EQUIPMENT_ID, action, PriorityClass.COMFORT, valid, reasons))
         elif off_peak is not None and temp < target - 1:
             reasons = ("sim.charge.off_peak",)
             intents.append(Intent(EQUIPMENT_ID, Charge(True, target),

@@ -27,6 +27,7 @@ from homeassistant.helpers.event import async_track_time_interval
 from homeassistant.helpers.storage import Store
 from homeassistant.util import dt as dt_util
 from .schedule import current as current_holiday
+from .weekly import validate, evaluate
 
 from .const import (
     AUDIT_MAX_ENTRIES,
@@ -310,6 +311,26 @@ class ZealCore:
                            estimate=bool(cfg.get("estimate")))
 
     # -- evaluation ----------------------------------------------------------
+    def schedule_targets(self):
+        return {f"{mid}.{key}": bounds
+                for mid, module in self.registry.modules.items()
+                for key, bounds in module.manifest.temperature_targets.items()}
+
+    def weekly_state(self, now, owner=None):
+        profiles = self.config.get("schedule", {}).get("profiles", {})
+        result = {}
+        for key, bounds in self.schedule_targets().items():
+            if owner is not None and key.split(".", 1)[0] != owner:
+                continue
+            if key not in profiles:
+                continue
+            try:
+                profile = validate(profiles[key], bounds)
+                result[key] = evaluate(profile, now, self.hass.config.time_zone)
+            except ValueError as exc:
+                result[key] = {"error": str(exc)}
+        return result
+
     def build_snapshot(self, module: RegisteredModule, now: datetime, trigger: str) -> Snapshot:
         mid = module.manifest.module_id
         equipment: dict[str, EquipmentState] = {}
@@ -337,6 +358,7 @@ class ZealCore:
             mode=modes, equipment=equipment, tariff=self.tariff_state(now),
             safety=SafetyState(limits=limits), plans=other_plans,
             config={**module.config.get("values", {}),
+                    "core_weekly": self.weekly_state(now.timestamp(), mid),
                     "core_holiday": current_holiday(self.config.get("schedule", {}), now.timestamp()),
                     "boost_ended": 0 <= now.timestamp() - self.config.get("schedule", {}).get("boost_until", 0) < 120,
                     "core_boost": self.config.get("schedule", {}).get("boost_until", 0) > now.timestamp()}, runtime=current_runtime(module.runtime, now),

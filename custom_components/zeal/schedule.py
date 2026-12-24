@@ -24,7 +24,7 @@ def current(plan, now):
     return None
 
 
-def update(plan, request, now, zone):
+def update(plan, request, now, zone, targets=None):
     rows = [r for r in plan.get('holidays', []) if r['end'] > now]
     boost = plan.get('boost_until', 0)
     action = request.get('action')
@@ -32,6 +32,9 @@ def update(plan, request, now, zone):
     old = next((r for r in rows if r['key'] == key), None)
     if request.get('revision', 0) != plan.get('revision', 0):
         raise ValueError('Schedule changed elsewhere. Reload before saving.')
+    if action == "weekly":
+        from .weekly import change_profile
+        return change_profile(plan, request, targets or {})
     if action in ('boost', 'cancel_boost'):
         if action == 'boost' and current(plan, now):
             raise ValueError('End Holiday mode before boosting the cylinder.')
@@ -60,5 +63,5 @@ def update(plan, request, now, zone):
                 boost = start
     else:
         raise ValueError('Unknown schedule action.')
-    return dict(holidays=sorted(rows, key=lambda r:r['start']), boost_until=boost,
+    return dict(plan, holidays=sorted(rows, key=lambda r:r['start']), boost_until=boost,
                 revision=plan.get('revision', 0)+1)

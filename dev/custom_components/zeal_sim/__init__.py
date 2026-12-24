@@ -49,6 +49,7 @@ REASONS = {
     "sim.idle.satisfied": "Not heating: hot water is sufficient.",
     "sim.readiness.projected": "Projected from current temperature and typical daytime use.",
     "sim.equipment.unavailable": "The water heater is unavailable.",
+    "sim.weekly": "Weekly storage target applied within normal limits.",
     "sim.plan.daily": "Daily plan: off-peak heating, protected evening period.",
 }
 
@@ -56,6 +57,7 @@ REASONS = {
 def build_manifest() -> ModuleManifest:
     return ModuleManifest(
         module_id=MODULE_ID,
+        temperature_targets={"water_heater": (35, 52)},
         name="Hot Water (simulation)",
         version=VERSION,
         contract_versions=("1.0",),

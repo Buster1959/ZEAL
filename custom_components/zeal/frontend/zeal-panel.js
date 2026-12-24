@@ -129,7 +129,7 @@ class ZealCorePanel extends HTMLElement {
       if (!content.querySelector("[data-schedule]")) {
         const schedule = controls(this._hass, false);
         schedule.dataset.schedule = "true";
-        content.replaceChildren(schedule);
+        content.replaceChildren(weeklyEditor(this._hass), schedule);
       }
     }
     else if (module === HOME && tab === "overview") this._renderOverview(content);
@@ -428,4 +428,138 @@ function controls(hass, compact) {
     if(data.holidays.some(r=>(r.start>data.now&&r.start<=now)||(r.end>data.now&&r.end<=now)))send();
   },15000);
   send();return root;
+}
+
+// Independent drafts keep the revision they were loaded from, even if another
+// editor changes the shared schedule while a user is editing.
+function weeklyEditor(hass) {
+  const root = document.createElement("section");
+  root.className = "card";
+  root.style.maxWidth = "720px";
+  const days = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+  const clock = (n, step = 1) => Array.from({length:n}, (_, i) =>
+    `<option>${String(i * step).padStart(2, "0")}</option>`).join("");
+  root.innerHTML = `<h3>Weekly temperatures · Simulation</h3>
+    <p class="muted">Each setting lasts until the next change, including across empty days.
+    Enabling a profile replaces routine optimisation for this target. Safety limits, holiday,
+    boost and comfort protection still apply.</p>
+    <fieldset disabled style="border:0;padding:0;min-width:0">
+      <label>Target <select id="target"></select></label>
+      <label><input type="checkbox" id="enabled"> Enable schedule</label>
+      <p id="preview"></p>
+      <div id="days" style="display:flex;flex-wrap:wrap;gap:4px"></div>
+      <h4 id="day"></h4><div id="rows"></div>
+      <button class="secondary" id="add">Add change</button>
+      <p><label>Copy this day to <select id="copyTo"></select></label>
+      <button id="copy" class="secondary">Copy</button></p>
+      <button id="save">Save week</button>
+    </fieldset>
+    <div role="status" style="padding:10px 0"></div>
+    <button id="reload" class="secondary">Reload saved week</button>`;
+  const q = s => root.querySelector(s);
+  const message = (text, error=false) => {
+    const box = q("[role=status]");
+    box.textContent = text;
+    box.style.cssText = error ? "padding:12px;background:#ffe1de;color:#861609;border-radius:6px" : "padding:10px 0";
+  };
+  let data, target, week, day = 0, dirty = false;
+  const mark = () => { dirty = true; message("Unsaved changes"); };
+  const discard = () => !dirty || confirm("Discard unsaved weekly changes?");
+  function renderDay() {
+    const [min, max] = data.targets[target];
+    q("#day").textContent = days[day] + " · " + min + "–" + max + " °C";
+    q("#days").replaceChildren();
+    q("#copyTo").replaceChildren();
+    days.forEach((name, i) => {
+      const b = document.createElement("button");
+      b.className = i === day ? "" : "secondary";
+      b.textContent = name.slice(0,3) + " (" + week[i].length + ")";
+      b.setAttribute("aria-pressed", String(i === day));
+      b.onclick = () => { day = i; renderDay(); };
+      q("#days").append(b);
+      if (i !== day) q("#copyTo").add(new Option(name, i));
+    });
+    q("#rows").textContent = week[day].length ? "" : "Continues the previous setting.";
+    week[day].forEach((row, i) => {
+      const line = document.createElement("div");
+      line.style.cssText = "display:flex;gap:6px;align-items:center;flex-wrap:wrap;margin:10px 0";
+      line.innerHTML = `<select aria-label="Hour ${i+1}">${clock(24)}</select> :
+        <select aria-label="Minute ${i+1}">${clock(12,5)}</select>
+        <input aria-label="Temperature ${i+1}" type="number" step="0.1" style="width:6em"> °C
+        <button class="secondary">Remove</button>`;
+      const [h,m] = line.querySelectorAll("select");
+      [h.value, m.value] = row.at.split(":");
+      h.onchange = m.onchange = () => { row.at = h.value + ":" + m.value; mark(); };
+      const input = line.querySelector("input");
+      Object.assign(input, {min, max, value:row.value ?? ""});
+      input.oninput = () => { row.value = Number.isFinite(input.valueAsNumber) ? input.valueAsNumber : null; mark(); };
+      line.querySelector("button").onclick = () => { week[day].splice(i,1); mark(); renderDay(); };
+      q("#rows").append(line);
+    });
+    root.querySelectorAll("select,input[type=number]").forEach(el => {
+      el.style.cssText += ";padding:8px;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:6px";
+    });
+  }
+  function selectTarget() {
+    target = q("#target").value;
+    const saved = data.profiles?.[target];
+    week = structuredClone(saved?.days || days.map(() => []));
+    q("#enabled").checked = !!saved?.enabled;
+    const state = data.weekly_state[target];
+    const fmt = ts => new Date(ts*1000).toLocaleString("en-GB", {timeZone:data.zone,weekday:"short",hour:"2-digit",minute:"2-digit"});
+    q("#preview").textContent = data.zone + " · " + (state?.error || (state?.next ?
+      `Saved profile at ${fmt(data.now)}: ${state.value} °C · Next ${fmt(state.next.at)} → ${state.next.value} °C` :
+      "Weekly schedule disabled"));
+    dirty = false;
+    renderDay();
+  }
+  q("#target").onchange = () => {
+    if (!discard()) { q("#target").value = target; return; }
+    selectTarget(); message("");
+  };
+  q("#enabled").onchange = mark;
+  q("#add").onclick = () => {
+    const rows = week[day];
+    const used = new Set(rows.map(r => r.at));
+    for(let i=0; i<288; i++) {
+      const t = (360+i*5)%1440;
+      const at = [Math.floor(t/60),t%60].map(n=>String(n).padStart(2,"0")).join(":");
+      if (!used.has(at)) {
+        rows.push({at, value:rows.at(-1)?.value ?? null});
+        mark(); renderDay(); return;
+      }
+    }
+    message("All five-minute slots are in use.",true);
+  };
+  q("#copy").onclick = () => {
+    const dest = Number(q("#copyTo").value);
+    if (week[dest].length && !confirm("Replace " + days[dest] + " with " + days[day] + "?")) return;
+    week[dest] = structuredClone(week[day]);
+    mark(); renderDay(); message("Copied to " + days[dest] + ". Save week to apply.");
+  };
+  async function sync(save=false) {
+    q("fieldset").disabled = q("#reload").disabled = true;
+    message(save ? "Saving…" : "Loading…");
+    try {
+      const request = {type:"zeal/core/schedule"};
+      if (save) request.change = {action:"weekly", target, revision:data.revision || 0,
+        profile:{enabled:q("#enabled").checked, days:week}};
+      data = await hass.callWS(request);
+      q("#target").replaceChildren();
+      for (const key of Object.keys(data.targets)) q("#target").add(new Option(key,key));
+      if (!q("#target").length) { message("No installed module offers weekly temperatures."); return; }
+      if (Object.hasOwn(data.targets,target)) q("#target").value = target;
+      selectTarget();
+      message(save ? "Week saved in simulation." : "");
+    } catch (err) {
+      message((save ? "Not saved. " : "Unable to load. ") + (err.message || String(err)), true);
+    } finally {
+      q("fieldset").disabled = !q("#target").length;
+      q("#reload").disabled = false;
+    }
+  }
+  q("#save").onclick = () => sync(true);
+  q("#reload").onclick = () => { if (discard()) sync(); };
+  sync();
+  return root;
 }
