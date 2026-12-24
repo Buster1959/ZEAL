@@ -1,0 +1,248 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="app.diagrams.net">
+  <diagram name="Core and DHW" id="zeal">
+    <mxGraphModel pageWidth="1400" pageHeight="960" grid="1" page="1">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="2" vertex="1" parent="1" value="" style="rounded=0;arcSize=8;fillColor=#f6f9fb;strokeColor=none;">
+          <mxGeometry x="0" y="0" width="1400" height="960" as="geometry" />
+        </mxCell>
+        <mxCell id="3" vertex="1" parent="1" value="" style="rounded=0;arcSize=8;fillColor=#112d42;strokeColor=none;">
+          <mxGeometry x="0" y="0" width="1400" height="106" as="geometry" />
+        </mxCell>
+        <mxCell id="4" vertex="1" parent="1" value="ZEAL   /   Core and domestic hot water" style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=33;fontColor=#ffffff;fontStyle=1;">
+          <mxGeometry x="42" y="17.5" width="900" height="41" as="geometry" />
+        </mxCell>
+        <mxCell id="5" vertex="1" parent="1" value="One live controller. Separate paths for observation and simulation." style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#c2d9e8;fontStyle=0;">
+          <mxGeometry x="43" y="64.0" width="900" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="6" vertex="1" parent="1" value="CORE 0.1.4   /   SHADOW 0.2.0" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#ffffff;fontStyle=1;">
+          <mxGeometry x="1035.0" y="41.0" width="350" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="7" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#dcf2e9;strokeColor=none;">
+          <mxGeometry x="24" y="123" width="1352" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="8" vertex="1" parent="1" value="01    Production  /  VM 101" style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=22;fontColor=#087357;fontStyle=1;">
+          <mxGeometry x="48" y="139.0" width="600" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="9" vertex="1" parent="1" value="The existing Home Assistant automation controls the physical cylinder." style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#087357;fontStyle=0;">
+          <mxGeometry x="635" y="141.5" width="730" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="10" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#cddae3;">
+          <mxGeometry x="48" y="177" width="272" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="11" vertex="1" parent="10" value="" style="shape=image;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48cGF0aCBkPSJNNiA5SDQyVjM1SDZaIE0xNiA0MkgzMiBNMjQgMzVWNDIgTTEyIDIzSDE4TDIyIDE1TDI3IDI5TDMxIDIzSDM2IiBmaWxsPSJub25lIiBzdHJva2U9IiMwODczNTciIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=;">
+          <mxGeometry x="114" y="8" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="12" vertex="1" parent="10" value="ASHP automation" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#112d42;fontStyle=1;">
+          <mxGeometry x="0.0" y="59.0" width="272" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="13" vertex="1" parent="10" value="Schedule and weather" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="0.0" y="88.0" width="272" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="14" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#cddae3;">
+          <mxGeometry x="392" y="177" width="272" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="15" vertex="1" parent="14" value="" style="shape=image;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48cGF0aCBkPSJNNCAxMkgyOVYzOEg0WiBNMTYgMTdBOCA4IDAgMSAwIDE2LjEgMTcgTTE2IDI1TDIxIDIwIE0xNiAyNUwxMCAyNCBNMTYgMjVMMTggMzIgTTMzIDEwQzMzIDUgNDUgNSA0NSAxMFYzOEM0NSA0MyAzMyA0MyAzMyAzOFogTTMzIDEzSDQ1IE0zMyAzNEg0NSIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDg3MzU3IiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+;">
+          <mxGeometry x="114" y="8" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="16" vertex="1" parent="14" value="Vaillant heat pump" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#112d42;fontStyle=1;">
+          <mxGeometry x="0.0" y="59.0" width="272" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="17" vertex="1" parent="14" value="Real hot water cylinder" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="0.0" y="88.0" width="272" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="18" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#cddae3;">
+          <mxGeometry x="736" y="177" width="272" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="19" vertex="1" parent="18" value="" style="shape=image;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48cGF0aCBkPSJNNiAzOFYxMCBNNiAzOEg0MyBNMTEgMjlMMTkgMTlMMjYgMjVMMzkgMTAgTTMxIDEwSDM5VjE4IiBmaWxsPSJub25lIiBzdHJva2U9IiMwODczNTciIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=;">
+          <mxGeometry x="114" y="8" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="20" vertex="1" parent="18" value="Snapshot publisher" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#112d42;fontStyle=1;">
+          <mxGeometry x="0.0" y="59.0" width="272" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="21" vertex="1" parent="18" value="Six readings and timestamp" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="0.0" y="88.0" width="272" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="22" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#cddae3;">
+          <mxGeometry x="1080" y="177" width="272" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="23" vertex="1" parent="22" value="" style="shape=image;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48cGF0aCBkPSJNNSA3SDQzVjIwSDVaIE01IDI4SDQzVjQxSDVaIE0xMSAxM0gxNCBNMTEgMzRIMTQgTTMyIDEzSDM3IE0zMiAzNEgzNyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMDg3MzU3IiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+;">
+          <mxGeometry x="114" y="8" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="24" vertex="1" parent="22" value="Mosquitto" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#112d42;fontStyle=1;">
+          <mxGeometry x="0.0" y="59.0" width="272" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="25" vertex="1" parent="22" value="Production broker" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="0.0" y="88.0" width="272" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="26" edge="1" parent="1" source="10" target="14" style="exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#087357;strokeWidth=3;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="27" edge="1" parent="1" source="14" target="18" style="exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#087357;strokeWidth=3;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="28" edge="1" parent="1" source="18" target="22" style="exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#087357;strokeWidth=3;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="29" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#e1eefb;strokeColor=none;">
+          <mxGeometry x="24" y="394" width="1352" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="30" vertex="1" parent="1" value="02    Observation  /  VM 105" style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=22;fontColor=#1559a2;fontStyle=1;">
+          <mxGeometry x="48" y="410.0" width="600" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="31" vertex="1" parent="1" value="Read-only trial. Learner observing live data." style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#1559a2;fontStyle=0;">
+          <mxGeometry x="635" y="412.5" width="730" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="32" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#cddae3;">
+          <mxGeometry x="48" y="448" width="272" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="33" vertex="1" parent="32" value="" style="shape=image;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48cGF0aCBkPSJNNiA0MFY4IE02IDQwSDQzIE0xMyAzM1YyNiBNMjIgMzNWMTcgTTMxIDMzVjIyIE00MCAzM1Y3IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNTU5YTIiIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=;">
+          <mxGeometry x="114" y="8" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="34" vertex="1" parent="32" value="Home Assistant sensors" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#112d42;fontStyle=1;">
+          <mxGeometry x="0.0" y="59.0" width="272" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="35" vertex="1" parent="32" value="Comparison and estimates" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="0.0" y="88.0" width="272" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="36" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#cddae3;">
+          <mxGeometry x="392" y="448" width="272" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="37" vertex="1" parent="36" value="" style="shape=image;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48cGF0aCBkPSJNOSAxMUM5IDIgMzkgMiAzOSAxMVM5IDIwIDkgMTFWMzZDOSA0NSAzOSA0NSAzOSAzNlYxMSBNOSAyM0M5IDMyIDM5IDMyIDM5IDIzIiBmaWxsPSJub25lIiBzdHJva2U9IiMxNTU5YTIiIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=;">
+          <mxGeometry x="114" y="8" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="38" vertex="1" parent="36" value="Compare and learn" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#112d42;fontStyle=1;">
+          <mxGeometry x="0.0" y="59.0" width="272" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="39" vertex="1" parent="36" value="Two independent analyses" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="0.0" y="88.0" width="272" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="40" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#cddae3;">
+          <mxGeometry x="736" y="448" width="272" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="41" vertex="1" parent="40" value="" style="shape=image;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48cGF0aCBkPSJNNiAzOFYxMCBNNiAzOEg0MyBNMTEgMjlMMTkgMTlMMjYgMjVMMzkgMTAgTTMxIDEwSDM5VjE4IiBmaWxsPSJub25lIiBzdHJva2U9IiMxNTU5YTIiIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=;">
+          <mxGeometry x="114" y="8" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="42" vertex="1" parent="40" value="Shadow receiver" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#112d42;fontStyle=1;">
+          <mxGeometry x="0.0" y="59.0" width="272" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="43" vertex="1" parent="40" value="Check age and duplicates" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="0.0" y="88.0" width="272" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="44" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#cddae3;">
+          <mxGeometry x="1080" y="448" width="272" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="45" vertex="1" parent="44" value="" style="shape=image;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48cGF0aCBkPSJNNSA3SDQzVjIwSDVaIE01IDI4SDQzVjQxSDVaIE0xMSAxM0gxNCBNMTEgMzRIMTQgTTMyIDEzSDM3IE0zMiAzNEgzNyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTU1OWEyIiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+;">
+          <mxGeometry x="114" y="8" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="46" vertex="1" parent="44" value="Mosquitto" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#112d42;fontStyle=1;">
+          <mxGeometry x="0.0" y="59.0" width="272" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="47" vertex="1" parent="44" value="Test broker" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="0.0" y="88.0" width="272" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="48" edge="1" parent="1" source="36" target="32" style="exitX=0;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#1559a2;strokeWidth=3;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="49" edge="1" parent="1" source="40" target="36" style="exitX=0;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#1559a2;strokeWidth=3;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="50" edge="1" parent="1" source="44" target="40" style="exitX=0;exitY=0.5;entryX=1;entryY=0.5;strokeColor=#1559a2;strokeWidth=3;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="51" edge="1" parent="1" source="22" target="44" style="exitX=0.5;exitY=1;entryX=0.5;entryY=0;strokeColor=#1559a2;strokeWidth=3;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="52" vertex="1" parent="1" value="ONE-WAY MQTT" style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#1559a2;fontStyle=1;">
+          <mxGeometry x="48" y="339.5" width="180" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="53" vertex="1" parent="1" value="zeal/shadow/dhw/v1     •     Every minute and on change     •     No commands back to production" style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="239" y="339.5" width="940" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="54" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#eee9fa;strokeColor=none;">
+          <mxGeometry x="24" y="610" width="1352" height="190" as="geometry" />
+        </mxCell>
+        <mxCell id="55" vertex="1" parent="1" value="03    Simulation  /  VM 105" style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=22;fontColor=#6342a4;fontStyle=1;">
+          <mxGeometry x="48" y="626.0" width="600" height="30" as="geometry" />
+        </mxCell>
+        <mxCell id="56" vertex="1" parent="1" value="The simulator uses virtual readings. Learning estimates do not drive it." style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#6342a4;fontStyle=0;">
+          <mxGeometry x="635" y="628.5" width="730" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="57" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#cddae3;">
+          <mxGeometry x="48" y="664" width="272" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="58" vertex="1" parent="57" value="" style="shape=image;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48cGF0aCBkPSJNNiA5SDQyVjM5SDZaIE02IDE5SDQyIE0xNiA1VjEzIE0zMiA1VjEzIE0xNyAyOUwyMiAzNEwzMiAyNCIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNjM0MmE0IiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+;">
+          <mxGeometry x="114" y="8" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="59" vertex="1" parent="57" value="ZEAL Core" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#112d42;fontStyle=1;">
+          <mxGeometry x="0.0" y="59.0" width="272" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="60" vertex="1" parent="57" value="Holiday, boost and tariff" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="0.0" y="88.0" width="272" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="61" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#cddae3;">
+          <mxGeometry x="392" y="664" width="272" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="62" vertex="1" parent="61" value="" style="shape=image;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48cGF0aCBkPSJNMTIgMTJIMzZWMzZIMTJaIE0xOSAxOUgyOVYyOUgxOVogTTE4IDVWMTIgTTMwIDVWMTIgTTE4IDM2VjQzIE0zMCAzNlY0MyBNNSAxOEgxMiBNNSAzMEgxMiBNMzYgMThINDMgTTM2IDMwSDQzIiBmaWxsPSJub25lIiBzdHJva2U9IiM2MzQyYTQiIHN0cm9rZS13aWR0aD0iMi42IiBzdHJva2UtbGluZWpvaW49InJvdW5kIiBzdHJva2UtbGluZWNhcD0icm91bmQiLz48L3N2Zz4=;">
+          <mxGeometry x="114" y="8" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="63" vertex="1" parent="61" value="DHW controller" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#112d42;fontStyle=1;">
+          <mxGeometry x="0.0" y="59.0" width="272" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="64" vertex="1" parent="61" value="Bath, top-up and hygiene" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="0.0" y="88.0" width="272" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="65" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#cddae3;">
+          <mxGeometry x="736" y="664" width="272" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="66" vertex="1" parent="65" value="" style="shape=image;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48cGF0aCBkPSJNMjQgNEw0MSAxMVYyM1E0MCAzNiAyNCA0NFE4IDM2IDcgMjNWMTFaIE0xNiAyM0wyMiAyOUwzMyAxNyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNjM0MmE0IiBzdHJva2Utd2lkdGg9IjIuNiIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+PC9zdmc+;">
+          <mxGeometry x="114" y="8" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="67" vertex="1" parent="65" value="Safety and gateway" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#112d42;fontStyle=1;">
+          <mxGeometry x="0.0" y="59.0" width="272" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="68" vertex="1" parent="65" value="Physical requests blocked" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="0.0" y="88.0" width="272" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="69" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#ffffff;strokeColor=#cddae3;">
+          <mxGeometry x="1080" y="664" width="272" height="122" as="geometry" />
+        </mxCell>
+        <mxCell id="70" vertex="1" parent="69" value="" style="shape=image;image=data:image/svg+xml,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCIgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4Ij48cGF0aCBkPSJNMTAgMTBDMTAgMyAzOCAzIDM4IDEwVjM4QzM4IDQ1IDEwIDQ1IDEwIDM4WiBNMTAgMTJRMjQgMTkgMzggMTIgTTEwIDM0UTI0IDQxIDM4IDM0IE0yNCAxOVExMiAzMSAyNCAzMlEzNiAzMSAyNCAxOVoiIGZpbGw9Im5vbmUiIHN0cm9rZT0iIzYzNDJhNCIgc3Ryb2tlLXdpZHRoPSIyLjYiIHN0cm9rZS1saW5lam9pbj0icm91bmQiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPjwvc3ZnPg==;">
+          <mxGeometry x="114" y="8" width="48" height="48" as="geometry" />
+        </mxCell>
+        <mxCell id="71" vertex="1" parent="69" value="Virtual cylinder" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#112d42;fontStyle=1;">
+          <mxGeometry x="0.0" y="59.0" width="272" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="72" vertex="1" parent="69" value="State for the next evaluation" style="text;html=0;spacing=0;align=center;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#415c70;fontStyle=0;">
+          <mxGeometry x="0.0" y="88.0" width="272" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="73" edge="1" parent="1" source="57" target="61" style="exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#6342a4;strokeWidth=3;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="74" edge="1" parent="1" source="61" target="65" style="exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#6342a4;strokeWidth=3;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="75" edge="1" parent="1" source="65" target="69" style="exitX=1;exitY=0.5;entryX=0;entryY=0.5;strokeColor=#6342a4;strokeWidth=3;endArrow=block;endFill=1;">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="76" vertex="1" parent="1" value="" style="rounded=1;arcSize=8;fillColor=#112d42;strokeColor=none;">
+          <mxGeometry x="24" y="824" width="1352" height="111" as="geometry" />
+        </mxCell>
+        <mxCell id="77" vertex="1" parent="1" value="DEVELOPMENT" style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=16;fontColor=#9ad8ec;fontStyle=1;">
+          <mxGeometry x="48" y="844.0" width="220" height="24" as="geometry" />
+        </mxCell>
+        <mxCell id="78" vertex="1" parent="1" value="Mac   →   GitHub   →   Container 203 tests   →   VM 105 trial   →   Review and update matrix" style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=20;fontColor=#ffffff;fontStyle=1;">
+          <mxGeometry x="256" y="842.0" width="1100" height="28" as="geometry" />
+        </mxCell>
+        <mxCell id="79" vertex="1" parent="1" value="Planned" style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#ffd19d;fontStyle=1;">
+          <mxGeometry x="48" y="886.5" width="170" height="25" as="geometry" />
+        </mxCell>
+        <mxCell id="80" vertex="1" parent="1" value="Holiday preheating, validated learning for scheduling, and physical Vaillant control are outside this build." style="text;html=0;spacing=0;align=left;verticalAlign=middle;strokeColor=none;fillColor=none;fontFamily=Arial;fontSize=17;fontColor=#ffffff;fontStyle=0;">
+          <mxGeometry x="256" y="886.5" width="1100" height="25" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>

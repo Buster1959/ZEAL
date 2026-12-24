@@ -1,0 +1,23 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "ZEAL",
+        "description": "Install ZEAL Core. Modules such as Hot Water and Heating are installed separately and use Core. This development build runs in simulation and monitor modes only and does not control physical equipment."
+      }
+    },
+    "abort": {
+      "already_configured": "ZEAL Core is already set up."
+    }
+  },
+  "issues": {
+    "incompatible_contract": {
+      "title": "{module} needs a different ZEAL Core version",
+      "description": "{module} supports module contract {module_versions}, but this ZEAL Core provides {core}. Update ZEAL Core or the module. The module stays inactive and controls nothing until this is resolved."
+    },
+    "controller_fault": {
+      "title": "{module} controller failed",
+      "description": "ZEAL skipped this evaluation ({reason}). Check Recent decisions in ZEAL Setup and the Home Assistant logs. This issue clears after a successful evaluation or module removal."
+    }
+  }
+}

@@ -1,0 +1,30 @@
+alias: ZEAL DHW shadow telemetry
+description: Read-only snapshot every minute and on input changes. No heat controls.
+triggers:
+  - trigger: time_pattern
+    minutes: "/1"
+  - trigger: state
+    entity_id:
+      - sensor.outdoor_temp_7d_mean
+      - sensor.ashp_outdoor_temperature
+      - sensor.domestic_hot_water_0_setpoint
+      - sensor.domestic_hot_water_0_tank_temperature
+      - water_heater.domestic_hot_water_0
+      - switch.domestic_hot_water_0_boost
+    to: null
+actions:
+  - action: mqtt.publish
+    data:
+      topic: zeal/shadow/dhw/v1
+      qos: 1
+      retain: false
+      payload: >-
+        {{ dict(ts=as_timestamp(now()),
+                mean=states('sensor.outdoor_temp_7d_mean'),
+                outdoor=states('sensor.ashp_outdoor_temperature'),
+                setpoint=states('sensor.domestic_hot_water_0_setpoint'),
+                tank=states('sensor.domestic_hot_water_0_tank_temperature'),
+                mode=states('water_heater.domestic_hot_water_0'),
+                boost=states('switch.domestic_hot_water_0_boost')) | to_json }}
+mode: queued
+max: 10
