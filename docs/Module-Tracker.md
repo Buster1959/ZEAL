@@ -1,20 +1,30 @@
 # ZEAL module tracker
 
-**26 December 2026 · v1.0 in development**
+**1 January 2027 · v1.0 in development**
 
 | Module | Next milestone |
 | --- | --- |
-| [Core](#core) | Verify 0.1.6 in test Home Assistant |
-| [DHW](#dhw) | Validate predictions in shadow mode |
+| [Core](#core) | Clean install and module lifecycle acceptance |
+| [DHW](#dhw) | Bath readiness windows and forecast evidence |
 | [Heat](#heat) | Plan migration from standalone Heat |
 
 **Release scope** — Core must work independently. DHW is the first optional module. Heat follows once the shared scheduler is stable.
 
-**Next test** — Back up test Home Assistant, deploy Core and simulator 0.1.6, then verify the schedule on phone and desktop. Confirm fresh comparisons and preserved learning history. Keep the existing automation in sole control.
+**Next development milestone** — Implement bath readiness windows in DHW and record a timestamped pre-window forecast alongside the first fresh measured cylinder temperature at the window boundary. Keep the current production automation in control during the shadow trial.
+
+| Profile | Initial bath readiness window |
+| --- | --- |
+| Working from home | 18:00–19:30 |
+| Weekend at home | 16:00–19:00 |
+| London day | Skip by default. Opt in for 19:00–21:00. |
+| Away abroad | Suspend bath-related charging during the holiday. Apply the relevant profile on return. |
+| Spontaneous bath | Show readiness and the estimated recovery time on request. |
+
+Keep the fixed 17:30 simulation available as a regression case. Package Core and DHW independently for a shadow-capable release candidate. Active DHW requires separate evidence from a supervised Vaillant handover and rollback trial.
 
 ## Core
 
-**GitHub 0.1.6 · Last verified test deployment 0.1.5**
+**Core 0.1.6 on Test HA VM 105**
 
 - [x] Shared weekly scheduler with five-minute intervals, Home Day, holidays and overrides.
 - [x] Enable and disable registered modules while retaining settings.
@@ -28,11 +38,13 @@
 
 ## DHW
 
-**Simulator 0.1.6 · Last tested on HA 0.1.5 · Shadow receiver 0.2.1**
+**Simulator 0.1.7 and shadow receiver 0.2.2 on Test HA VM 105**
 
 - [x] Compare simulated decisions with observed hot-water data without issuing commands.
 - [x] Preserve learning history through the last verified update.
-- [ ] Review several days of comparisons and explain discrepancies. Verify a persistent warning when the seven-day outdoor mean falls back to another source.
+- [x] Review several days of setpoint comparisons. The three-day review had 4,805 matches in 4,852 valid records. Large differences cleared at the schedule boundary.
+- [ ] Verify a persistent warning when the seven-day outdoor mean falls back to another source.
+- [ ] Implement readiness windows, day overrides and paired forecast and measured outcome records. Validate across the supported profiles.
 - [ ] Separate water draws from gradual cooling. Collect at least three usable heating samples per relevant outdoor temperature band and check predictions against independent cycles.
 - [ ] Test holiday return preheating using the last cheaper window or minimum lead time. Check manual boost and override priority.
 - [ ] Simulate Legionella scheduling, temperature limit restoration, scald warnings and interrupted cycles.
@@ -42,7 +54,7 @@
 
 ## Heat
 
-**Standalone 0.16.5 · Installed version unverified · Core module pending**
+**Standalone 0.16.6 · Guest calendar controls verified on Production HA · Core module pending**
 
 - [x] Standalone Heat supports room schedules, copying, quick changes, occupancy and guest setbacks.
 - [ ] Map rooms, zones and radiator valves to the shared scheduler.
@@ -57,6 +69,7 @@
 
 | Date | Evidence |
 | --- | --- |
+| 1 Jan 2027 | [e9c09ed](https://github.com/Buster1959/ZEAL/commit/e9c09ede32009a6e745d207657046a083fe92c88) · Core 0.1.6 and simulator 0.1.7 loaded on Test HA. Verified reset, Protected Period help, weekly schedule and fresh shadow match. [Receiver 0.2.2](https://github.com/Buster1959/ZEAL/commit/ddbc39f650631264cfde83644b3432957dbc9932) retained 36 stored warming samples. Replay found 48 candidate cooling samples. New live cooling samples remain to be verified. |
 | 26 Dec 2026 | [b4e745d](https://github.com/Buster1959/ZEAL/commit/b4e745d3db7dd413958679a62b34c2ae529db007) · 109 Python tests passed. UI checks covered navigation, module scope, validation, saving, empty days and overnight periods. HA deployment pending. |
 | 24 Dec 2026 | [1b4ed29](https://github.com/Buster1959/ZEAL/commit/1b4ed29aba5edfdfdebf92023ada164ab4bcbae8) · Test HA reported **Match** and learner **Observing**. This was a point-in-time check. |
 
