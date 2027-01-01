@@ -56,7 +56,9 @@ class ZealSimStatus extends ZealViewElement {
         <p class="muted">${h.temperature != null ? `${h.temperature.toFixed(1)} °C` : "–"} · target ${escapeHtml(h.target_temperature ?? "–")} °C ·
           ${h.charging ? "heating" : "idle"} · ${escapeHtml(h.energy_kwh ?? 0)} kWh heat added</p>
         <div class="actions"><button class="secondary" data-bath="10">Simulate a bath (−10 °C)</button>
-          <button class="secondary" data-bath="3">Simulate washing up (−3 °C)</button></div>
+          <button class="secondary" data-bath="3">Simulate washing up (−3 °C)</button>
+          <button class="secondary" data-reset>Reset simulation</button></div>
+        <p class="muted">Reset restores the virtual cylinder to 45 °C and clears simulated energy and draws. Your settings are kept.</p>
         <p class="error" hidden></p></section>`;
   }
   afterRender() {
@@ -64,9 +66,12 @@ class ZealSimStatus extends ZealViewElement {
       el.reasons = this.zeal.reasons;
       el.item = this.zeal.module.status.items[Number(el.dataset.idx)];
     });
-    this.shadowRoot.querySelectorAll("button[data-bath]").forEach((b) => b.addEventListener("click", async () => {
+    this.shadowRoot.querySelectorAll("button[data-bath], button[data-reset]").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
-      try { await this.zeal.callWS("simulate_bath", { drop: Number(b.dataset.bath) }); }
+      try {
+        if (b.hasAttribute("data-reset")) await this.zeal.callWS("reset_simulation");
+        else await this.zeal.callWS("simulate_bath", { drop: Number(b.dataset.bath) });
+      }
       catch (err) { this._error(err); }
       finally { b.disabled = false; }
     }));
@@ -88,6 +93,16 @@ const FIELDS = [
   ["protected_end", "Protected period ends", "time"],
 ];
 
+const HELP = {
+  storage_target: "The usual cylinder target during a charge.",
+  comfort_floor: "The minimum temperature the simulator tries to maintain during the day.",
+  bath_time: "Time used for the simulation’s readiness forecast.",
+  bath_required: "Cylinder temperature required at the forecast time.",
+  expected_daytime_drop: "Estimated temperature lost through normal hot-water use before the bath.",
+  protected_start: "Routine bath top-ups pause at this time so the heat pump can serve space heating. The minimum-temperature and safety rules still apply.",
+  protected_end: "Routine scheduling can resume after this time, subject to its normal rules.",
+};
+
 class ZealSimSetup extends ZealViewElement {
   update() {
     // Load once; avoid wiping the form on every status refresh.
@@ -101,7 +116,7 @@ class ZealSimSetup extends ZealViewElement {
     return `<section class="card"><h3>Simulation settings</h3>
       <p class="muted">Ordinary simulated heating is limited to 52 °C.</p>
       <form>${FIELDS.map(([k, label, type]) => `<label class="field"><span>${escapeHtml(label)}</span>
-        <input name="${k}" type="${type}" ${type === "number" ? 'step="0.5"' : ""} value="${escapeHtml(this._config[k])}"></label>`).join("")}
+        <input name="${k}" type="${type}" ${type === "number" ? 'step="0.5"' : ""} value="${escapeHtml(this._config[k])}"></label><details class="muted"><summary>Help for ${escapeHtml(label)}</summary>${escapeHtml(HELP[k])}</details>`).join("")}
         <h3>ASHP baseline · comparison only</h3>
         <p>04:00 boost 48–52 °C · 06:01 daytime 40–44 °C · 16:01 evening 41–45 °C · 19:01 night 35 °C</p>
         <label class="field"><span>Simulated 7-day outdoor mean (°C)</span>
@@ -184,7 +199,7 @@ class ZealSimDiagnostics extends ZealViewElement {
       ${a.timestamp ? ` · ${escapeHtml(a.timestamp.slice(0,19).replace('T',' '))} UK
       <p>Reference ${temp(a.reference)} · Reported setpoint ${temp(a.setpoint)} · Difference ${temp(a.delta)}</p>
       <p>Tank ${temp(a.tank)} · ${escapeHtml(a.mode)} · Boost ${escapeHtml(a.boost)}</p>
-      <p>7-day mean ${temp(a.mean)} · Outdoor ${temp(a.outdoor)} · ${escapeHtml(a.source)}</p>` : '<p>Waiting for fresh production data.</p>'}
+      <p>7-day mean ${temp(a.mean)} · Outdoor ${temp(a.outdoor)}${a.source && a.source !== "7-day mean" ? ` · ${escapeHtml(a.source)}` : ""}</p>` : '<p>Waiting for fresh production data.</p>'}
       <a style="color:var(--primary-color)" href="/history?entity_id=sensor.zeal_shadow_reference,sensor.zeal_shadow_setpoint,sensor.zeal_shadow_tank,sensor.zeal_shadow_delta,sensor.zeal_dhw_shadow">View comparison history</a>
     </section>`;
     const m = this.zeal?.module || {};
