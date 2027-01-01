@@ -50,6 +50,19 @@ class ThermalTests(unittest.TestCase):
             self.feed(10+i, 41 - i/200)
         self.assertEqual(self.model.history["tank/unknown/loss/40"], [[0.3, 120]])
 
+    def test_half_degree_steps_allow_natural_cooling(self):
+        for minute in range(121):
+            self.feed(minute, 49.0 if minute < 90 else 48.5)
+        self.assertEqual(self.model.history["tank/unknown/loss/45"], [[0.25, 120]])
+
+    def test_two_half_degree_drops_in_five_minutes_flag_draw(self):
+        for minute in range(121):
+            tank = 49.0 if minute < 100 else 48.5 if minute < 103 else 48.0
+            self.feed(minute, tank)
+            if minute == 103:
+                self.assertEqual(self.model.status, "Possible draw")
+        self.assertFalse(self.model.history)
+
     def test_draw(self):
         for i in range(121):
             self.feed(i, 49 if i < 100 else 47)
