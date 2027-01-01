@@ -4,6 +4,10 @@ from math import floor, isfinite
 from statistics import median
 
 
+# One 0.5 °C sensor step also occurs during natural cooling.
+DRAW_DROP_C = 1.0
+
+
 def temperature(raw, low, high):
     try:
         value = float(raw)
@@ -51,7 +55,7 @@ class Learner:
         if self.window:
             previous = self.window[-1][1]
             recent = [v for t, v, _ in reversed(self.window) if ts - t <= 300]
-            if recent and max(recent) - tank >= 0.5:
+            if recent and max(recent) - tank >= DRAW_DROP_C:
                 self.status = "Possible draw"
                 self.until = ts + 1800
                 self.window.clear()
