@@ -679,6 +679,21 @@ class ModuleFacade:
         await self._core.async_evaluate("config_change")
         return dict(new_values)
 
+    async def async_reset_simulation(self, equipment_id: str) -> None:
+        """Reset an owned virtual cylinder while preserving its model settings."""
+        async with self._core._lock:
+            equipment = self._core.gateway.virtual.get(equipment_id)
+            if equipment is None or equipment.owner != self.module_id:
+                raise vol.Invalid("unknown equipment")
+            equipment.temperature = 45.0
+            equipment.target_temperature = 45.0
+            equipment.charging = False
+            equipment.charge_until = None
+            equipment.last_update = dt_util.now()
+            equipment.energy_kwh = 0.0
+            equipment.draws.clear()
+        await self._core.async_evaluate("simulation_reset")
+
     def simulate_draw(self, equipment_id: str, drop_c: float) -> None:
         eq = self._core.gateway.virtual.get(equipment_id)
         if eq is None or eq.owner != self.module_id:
