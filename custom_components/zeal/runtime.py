@@ -667,11 +667,14 @@ class ModuleFacade:
         return dict(self._core.registry.modules[self.module_id].config.get("values", {}))
 
     async def async_update_config(self, values: dict[str, Any]) -> dict[str, Any]:
-        module = self._core.registry.modules[self.module_id]
-        new_values = {**module.config.get("values", {}), **values}
-        module.controller = module.manifest.controller_factory(dict(new_values))
-        module.config["values"] = new_values
-        await module.config_store.async_save(module.config)
+        async with self._core._lock:
+            module = self._core.registry.modules[self.module_id]
+            new_values = {**module.config.get("values", {}), **values}
+            controller = module.manifest.controller_factory(dict(new_values))
+            updated = dict(module.config, values=new_values)
+            await module.config_store.async_save(updated)
+            module.config = updated
+            module.controller = controller
         self._core.audit(self.module_id, "module.config_changed", {"keys": sorted(values)})
         await self._core.async_evaluate("config_change")
         return dict(new_values)
