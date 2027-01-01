@@ -25,12 +25,14 @@ from custom_components.zeal.contract import (
     async_register_module,
 )
 
-from .controller import DEFAULTS, EQUIPMENT_ID, SimHotWaterController
+from .controller import (
+    DEFAULTS, EQUIPMENT_ID, SIM_CHARGE_KW, SIM_KWH_PER_C, SIM_LOSS_C_PER_H, SimHotWaterController,
+)
 
 _LOGGER = logging.getLogger(__name__)
 DOMAIN = "zeal_sim"
 MODULE_ID = "sim"
-VERSION = "0.1.7"
+VERSION = "0.1.8"
 
 REASONS = {
     "sim.holiday": "Holiday active. Routine hot water paused.",
@@ -91,7 +93,10 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     except ZealContractError as err:
         _LOGGER.error("ZEAL Simulation not started: %s", err)
         return False
-    handle.add_virtual_equipment(EQUIPMENT_ID, "water_heater", temperature=45.0, target_temperature=45.0)
+    handle.add_virtual_equipment(
+        EQUIPMENT_ID, "water_heater", temperature=45.0, target_temperature=45.0,
+        charge_kw=SIM_CHARGE_KW, kwh_per_c=SIM_KWH_PER_C, loss_c_per_h=SIM_LOSS_C_PER_H,
+    )
     await handle.async_register_static_path(Path(__file__).parent / "frontend")
     _register_ws(handle)
     entry.runtime_data = handle

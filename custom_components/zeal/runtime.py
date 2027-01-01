@@ -418,6 +418,7 @@ class ZealCore:
                     "core_weekly": self.weekly_state(now.timestamp(), mid),
                     "core_holiday": current_holiday(self.config.get("schedule", {}), now.timestamp()),
                     "boost_ended": 0 <= now.timestamp() - self.config.get("schedule", {}).get("boost_until", 0) < 120,
+                    "core_boost_until": self.config.get("schedule", {}).get("boost_until", 0),
                     "core_boost": self.config.get("schedule", {}).get("boost_until", 0) > now.timestamp()}, runtime=current_runtime(module.runtime, now),
         )
 

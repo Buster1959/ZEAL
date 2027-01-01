@@ -306,6 +306,13 @@ class ZealCorePanel extends HTMLElement {
       reasons: { ...this._info?.core_reasons, ...module.reason_codes },
       isAdmin: !!this._info?.is_admin,
       callWS: (name, payload = {}) => hass.callWS({ type: `zeal/${module.module_id}/${name}`, ...payload }),
+      setCylinderBoost: module.cylinder_boost ? async (on) => {
+        const type = "zeal/core/schedule";
+        const plan = await hass.callWS({ type });
+        return hass.callWS({ type, change: {
+          action: on ? "boost" : "cancel_boost", revision: plan.revision || 0,
+        }});
+      } : null,
       openModule: (tab) => this._navigate(module.module_id, tab),
       openDiagnose: () => {},  // reserved (DGN-001)
     };

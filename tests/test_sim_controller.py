@@ -164,3 +164,18 @@ def test_cycle_expires_and_respects_limits():
         action(8,1,0,legionella_start='')
     with pytest.raises(ValueError):
         action(8,1,0,legionella_enabled='false')
+
+
+def test_boost_estimate_uses_current_virtual_temperature_and_site_clock(controller):
+    result = controller.evaluate(day(at(17)).equipment(EQUIPMENT_ID, temperature=35).build())
+    boost = next(i for i in result.status.items if i.item_id == "boost_readiness")
+    assert "30 min (around 17:30)" in boost.detail
+    assert "if boosted now" in boost.detail
+
+
+def test_boost_estimate_withholds_unreachable_target(controller):
+    snapshot = day(at(17)).equipment(EQUIPMENT_ID, temperature=35)
+    result = controller.evaluate(snapshot.safety_limit(EQUIPMENT_ID, max_temperature=44).build())
+    boost = next(i for i in result.status.items if i.item_id == "boost_readiness")
+    assert boost.state is StatusState.AT_RISK
+    assert "44 °C boost limit is below" in boost.detail

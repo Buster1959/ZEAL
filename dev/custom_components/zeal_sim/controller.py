@@ -8,7 +8,8 @@ demand plan. Not the DHW module; a reference for the contract only.
 from __future__ import annotations
 
 from collections.abc import Mapping
-from datetime import date, datetime, time, timedelta
+from datetime import UTC, date, datetime, time, timedelta
+from math import ceil
 from typing import Any
 from zoneinfo import ZoneInfo
 
@@ -28,6 +29,9 @@ from custom_components.zeal.contract import (
 
 EQUIPMENT_ID = "sim.water_heater"
 PLANT_ID = "plant.sim_heat_pump"
+SIM_CHARGE_KW = 6.0
+SIM_KWH_PER_C = 0.27
+SIM_LOSS_C_PER_H = 0.1
 
 DEFAULTS: dict[str, Any] = {
     "legionella_enabled": False,
@@ -119,6 +123,31 @@ class SimHotWaterController:
             elapsed = (local.date() - self.start).days
             return elapsed >= 0 and elapsed % self.interval == 0
         return local.weekday() == 6 and local.day <= 7
+
+    def boost_readiness(self, snapshot: Snapshot, temp: float, target: float) -> StatusItem:
+        config = snapshot.config
+        boosted = config.get("core_boost", False)
+        reasons = ("sim.boost",) if boosted else ()
+        state = StatusState.OK
+        if config.get("core_holiday"):
+            reasons += ("sim.holiday",)
+            detail = "Simulated boost is paused during Holiday mode."
+        elif temp >= self.bath_required:
+            detail = "Simulated cylinder is ready now."
+        elif target < self.bath_required:
+            state = StatusState.AT_RISK
+            detail = f"The {target:g} °C boost limit is below the {self.bath_required:g} °C bath target."
+        else:
+            minutes = ceil(60 * (self.bath_required - temp) / (SIM_CHARGE_KW / SIM_KWH_PER_C - SIM_LOSS_C_PER_H))
+            ready = snapshot.now.astimezone(UTC) + timedelta(minutes=minutes)
+            deadline = config.get("core_boost_until", 0) if boosted else snapshot.now.timestamp() + 3600
+            if deadline and ready.timestamp() > deadline:
+                state = StatusState.AT_RISK
+                detail = "The simulated bath target is unlikely to be reached before boost ends."
+            else:
+                local = ready.astimezone(ZoneInfo(snapshot.timezone))
+                detail = f"Estimated ready in {minutes} min (around {local:%H:%M}) {'while boosting' if boosted else 'if boosted now'}."
+        return StatusItem("boost_readiness", "Simulated boost", state, reasons, detail)
 
     def evaluate(self, snapshot: Snapshot) -> ControllerResult:
         tz = ZoneInfo(snapshot.timezone)
@@ -242,6 +271,7 @@ class SimHotWaterController:
                 StatusItem("bath", f"{label} · {self.bath_time.strftime('%H:%M')}", ready_state,
                            ("sim.readiness.projected",),
                            detail),
+                self.boost_readiness(snapshot, temp, min(self.storage_target, normal_max)),
                 StatusItem("charge", "Heating now" if charging else "Not heating",
                            ready_state, reasons),
                 StatusItem("baseline", "ASHP reference schedule", StatusState.OK, (),

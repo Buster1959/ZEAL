@@ -15,6 +15,37 @@ function outdoorWarning(live) {
     <strong>⚠ Outdoor temperature fallback</strong><br>${prefix}${escapeHtml(warning)}</div>`;
 }
 
+function measuredDhw(live) {
+  const a = live?.state !== "Stale" ? live?.attributes : null;
+  const tank = Number.isFinite(a?.tank) ? `${a.tank.toFixed(1)} °C` : "Unavailable";
+  const boost = a?.boost === "on" ? "On" : a?.boost === "off" ? "Off" : "Unavailable";
+  return { tank, boost };
+}
+
+function boostControls(zeal) {
+  const readiness = item(zeal, "boost_readiness");
+  if (!readiness) return "";
+  const active = readiness.reason_codes.includes("sim.boost");
+  const paused = readiness.reason_codes.includes("sim.holiday");
+  const button = zeal.setCylinderBoost
+    ? `<button class="secondary" data-boost="${active ? "off" : "on"}" ${paused && !active ? "disabled" : ""}>${active ? "Cancel boost" : "Boost now"}</button>` : "";
+  return `<div class="row" style="margin-top:10px"><strong>Simulated boost · ${active ? "On" : "Off"}</strong> ${button}</div>
+    <div class="muted">${escapeHtml(readiness.detail)}</div><p class="error" role="status" data-boost-error hidden></p>`;
+}
+
+function bindBoost(view) {
+  const button = view.shadowRoot.querySelector("[data-boost]");
+  button?.addEventListener("click", async () => {
+    button.disabled = true;
+    try { await view.zeal.setCylinderBoost(button.dataset.boost === "on"); }
+    catch (err) {
+      const feedback = view.shadowRoot.querySelector("[data-boost-error]");
+      if (feedback) { feedback.hidden = false; feedback.textContent = err?.message || "Could not update boost."; }
+    }
+    finally { button.disabled = false; }
+  });
+}
+
 /** Home overview card. */
 class ZealSimCard extends ZealViewElement {
   styles() {
@@ -25,36 +56,43 @@ class ZealSimCard extends ZealViewElement {
     const h = heater(this.zeal);
     const bath = item(this.zeal, "bath");
     const charge = item(this.zeal, "charge");
+    const live = measuredDhw(this._hass?.states?.["sensor.zeal_dhw_shadow"]);
     return `<section class="card">
       <div class="head"><ha-icon icon="mdi:water-boiler"></ha-icon><h3 style="margin:0">Hot water</h3>
         <span class="spacer"></span><span class="pill">Simulation</span></div>
-      <div class="row"><span class="temp">${h.temperature != null ? escapeHtml(h.temperature.toFixed(1)) : "–"} °C</span>
-        <span class="muted">${h.charging ? "Heating" : "Not heating"}</span></div>
+      <div class="row"><span class="temp">${escapeHtml(live.tank)}</span> <span class="muted">Measured tank</span></div>
+      <div class="row">Vaillant boost · ${live.boost}</div>
+      <div class="row muted">Simulated cylinder · ${h.temperature != null ? h.temperature.toFixed(1) + " °C" : "Unavailable"} · ${h.charging ? "Heating" : "Not heating"}</div>
       ${outdoorWarning(this._hass?.states?.["sensor.zeal_dhw_shadow"])}
       ${bath ? `<div class="row"><zeal-status-chip state="${escapeHtml(bath.state)}"></zeal-status-chip>${escapeHtml(bath.label)}</div>
                 <div class="muted">${escapeHtml(bath.detail)}</div>` : ""}
       ${charge ? `<div class="muted" style="margin-top:6px">${escapeHtml((charge.reason_codes || []).map((c) => this.zeal.reasons[c] || c).join(" "))}</div>` : ""}
+      ${boostControls(this.zeal)}
     </section>`;
   }
+  afterRender() { bindBoost(this); }
 }
 
 /** Status tab: readiness cards plus simulation controls. */
 class ZealSimStatus extends ZealViewElement {
   styles() { return `.actions { display:flex; gap:10px; flex-wrap:wrap; margin-top:12px; } .grid { margin-bottom:16px; }`; }
   render() {
-    const items = this.zeal?.module?.status?.items || [];
+    const items = (this.zeal?.module?.status?.items || []).filter(item => item.item_id !== "boost_readiness");
     const h = heater(this.zeal);
     const live = this._hass?.states?.["sensor.zeal_dhw_shadow"];
     const a = live?.attributes || {};
+    const measured = measuredDhw(live);
     const panel = `<section class="card" style="margin-bottom:16px"><h3>Domestic hot water · Read only</h3>
       ${outdoorWarning(live)}
       <p>${Number.isFinite(a.tank) ? "Measured tank " + a.tank + " °C" : "Tank reading unavailable"}
       · ${Number.isFinite(a.setpoint) ? "Reported target " + a.setpoint + " °C" : "Target unavailable"}</p>
+      <p>Vaillant boost · ${measured.boost}</p>
       <p class="muted">Production controls the cylinder. The figures below describe the simulation.</p></section>`;
-    return `${panel}<div class="grid">${items.map((_, i) => `<zeal-readiness-card data-idx="${i}"></zeal-readiness-card>`).join("")}</div>
+    return `${panel}<div class="grid">${items.map((item) => `<zeal-readiness-card data-item="${escapeHtml(item.item_id)}"></zeal-readiness-card>`).join("")}</div>
       <section class="card"><h3>Simulated cylinder</h3>
         <p class="muted">${h.temperature != null ? `${h.temperature.toFixed(1)} °C` : "–"} · target ${escapeHtml(h.target_temperature ?? "–")} °C ·
           ${h.charging ? "heating" : "idle"} · ${escapeHtml(h.energy_kwh ?? 0)} kWh heat added</p>
+        ${boostControls(this.zeal)}
         <div class="actions"><button class="secondary" data-bath="10">Simulate a bath (−10 °C)</button>
           <button class="secondary" data-bath="3">Simulate washing up (−3 °C)</button>
           <button class="secondary" data-reset>Reset simulation</button></div>
@@ -64,8 +102,9 @@ class ZealSimStatus extends ZealViewElement {
   afterRender() {
     this.shadowRoot.querySelectorAll("zeal-readiness-card").forEach((el) => {
       el.reasons = this.zeal.reasons;
-      el.item = this.zeal.module.status.items[Number(el.dataset.idx)];
+      el.item = item(this.zeal, el.dataset.item);
     });
+    bindBoost(this);
     this.shadowRoot.querySelectorAll("button[data-bath], button[data-reset]").forEach((b) => b.addEventListener("click", async () => {
       b.disabled = true;
       try {
