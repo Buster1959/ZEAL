@@ -30,7 +30,7 @@ from .controller import DEFAULTS, EQUIPMENT_ID, SimHotWaterController
 _LOGGER = logging.getLogger(__name__)
 DOMAIN = "zeal_sim"
 MODULE_ID = "sim"
-VERSION = "0.1.6"
+VERSION = "0.1.7"
 
 REASONS = {
     "sim.holiday": "Holiday active. Routine hot water paused.",
@@ -123,6 +123,11 @@ def _register_ws(handle) -> None:
         await core.async_request_evaluation()
         return {"ok": True}
 
+    async def reset_simulation(core, msg):
+        await core.async_reset_simulation(EQUIPMENT_ID)
+        return {"ok": True}
+
+    handle.register_ws_command("reset_simulation", {}, reset_simulation)
     handle.register_ws_command("get_config", {}, get_config)
     handle.register_ws_command("set_config", {vol.Required("values"): dict}, set_config, admin=True)
     handle.register_ws_command(
