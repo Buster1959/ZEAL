@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import logging
 from datetime import timedelta
+from time import time
 from pathlib import Path
 
 import voluptuous as vol
@@ -32,10 +33,12 @@ from .controller import (
 _LOGGER = logging.getLogger(__name__)
 DOMAIN = "zeal_sim"
 MODULE_ID = "sim"
-VERSION = "0.1.8"
+VERSION = "0.1.9"
 
 REASONS = {
     "sim.holiday": "Holiday active. Routine hot water paused.",
+    "sim.bath_boost": "Heating the simulated cylinder to the bath target.",
+    "sim.bath_boost.ended": "The one-off bath boost ended.",
     "sim.boost": "Guest boost enabled for the simulated cylinder.",
     "sim.hygiene.disabled": "Simulation disabled. Ordinary limit 52 °C.",
     "sim.hygiene.scheduled": "Awaiting the scheduled window. Ordinary limit 52 °C.",
@@ -132,6 +135,12 @@ def _register_ws(handle) -> None:
         await core.async_reset_simulation(EQUIPMENT_ID)
         return {"ok": True}
 
+    async def set_bath_boost(core, msg):
+        now = time()
+        await core.async_update_runtime({"bath_boost_until": now + 3600 if msg["active"] else now})
+        return {"ok": True}
+
+    handle.register_ws_command("set_bath_boost", {vol.Required("active"): bool}, set_bath_boost, admin=True)
     handle.register_ws_command("reset_simulation", {}, reset_simulation)
     handle.register_ws_command("get_config", {}, get_config)
     handle.register_ws_command("set_config", {vol.Required("values"): dict}, set_config, admin=True)

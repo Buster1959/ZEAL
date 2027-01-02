@@ -179,3 +179,30 @@ def test_boost_estimate_withholds_unreachable_target(controller):
     boost = next(i for i in result.status.items if i.item_id == "boost_readiness")
     assert boost.state is StatusState.AT_RISK
     assert "44 °C boost limit is below" in boost.detail
+
+
+def test_bath_boost_stops_at_target_without_rearming(controller):
+    now = at(17)
+    runtime = {"bath_boost_until": now.timestamp() + 3600}
+
+    def evaluate(temperature, charging, state):
+        return controller.evaluate(day(now).equipment(
+            EQUIPMENT_ID, temperature=temperature, charging=charging
+        ).runtime(**state).build())
+
+    assert evaluate(45, False, runtime).intents[0].action == Charge(True, 46)
+    result = evaluate(46, True, runtime)
+    assert result.intents[0].action == Charge(False)
+    assert result.runtime_update == {}
+    assert not evaluate(45.5, False, result.runtime_update).intents
+
+
+def test_already_hot_bath_boost_clears_without_canceling_guest_boost(controller):
+    now = at(17)
+    snapshot = day(now).equipment(EQUIPMENT_ID, temperature=49.5)
+    snapshot.runtime(bath_boost_until=now.timestamp() + 3600)
+    ready = controller.evaluate(snapshot.build())
+    assert not ready.intents
+    assert ready.runtime_update == {}
+    guest = controller.evaluate(snapshot.config(core_boost=True).build())
+    assert guest.intents[0].action == Charge(True, 52)

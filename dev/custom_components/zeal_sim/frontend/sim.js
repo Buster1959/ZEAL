@@ -25,11 +25,11 @@ function measuredDhw(live) {
 function boostControls(zeal) {
   const readiness = item(zeal, "boost_readiness");
   if (!readiness) return "";
-  const active = readiness.reason_codes.includes("sim.boost");
+  const active = readiness.reason_codes.includes("sim.bath_boost");
   const paused = readiness.reason_codes.includes("sim.holiday");
-  const button = zeal.setCylinderBoost
+  const button = zeal.isAdmin && zeal.module.cylinder_boost
     ? `<button class="secondary" data-boost="${active ? "off" : "on"}" ${paused && !active ? "disabled" : ""}>${active ? "Cancel boost" : "Boost now"}</button>` : "";
-  return `<div class="row" style="margin-top:10px"><strong>Simulated boost · ${active ? "On" : "Off"}</strong> ${button}</div>
+  return `<div class="row" style="margin-top:10px"><strong>Simulated bath boost · ${active ? "On" : "Off"}</strong> ${button}</div>
     <div class="muted">${escapeHtml(readiness.detail)}</div><p class="error" role="status" data-boost-error hidden></p>`;
 }
 
@@ -37,7 +37,7 @@ function bindBoost(view) {
   const button = view.shadowRoot.querySelector("[data-boost]");
   button?.addEventListener("click", async () => {
     button.disabled = true;
-    try { await view.zeal.setCylinderBoost(button.dataset.boost === "on"); }
+    try { await view.zeal.callWS("set_bath_boost", { active: button.dataset.boost === "on" }); }
     catch (err) {
       const feedback = view.shadowRoot.querySelector("[data-boost-error]");
       if (feedback) { feedback.hidden = false; feedback.textContent = err?.message || "Could not update boost."; }

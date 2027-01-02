@@ -306,13 +306,6 @@ class ZealCorePanel extends HTMLElement {
       reasons: { ...this._info?.core_reasons, ...module.reason_codes },
       isAdmin: !!this._info?.is_admin,
       callWS: (name, payload = {}) => hass.callWS({ type: `zeal/${module.module_id}/${name}`, ...payload }),
-      setCylinderBoost: module.cylinder_boost ? async (on) => {
-        const type = "zeal/core/schedule";
-        const plan = await hass.callWS({ type });
-        return hass.callWS({ type, change: {
-          action: on ? "boost" : "cancel_boost", revision: plan.revision || 0,
-        }});
-      } : null,
       openModule: (tab) => this._navigate(module.module_id, tab),
       openDiagnose: () => {},  // reserved (DGN-001)
     };
@@ -420,7 +413,7 @@ function controls(hass, compact) {
   root.style.cssText = 'margin:12px 0;max-width:720px';
   const options = (count, step) => Array.from({length:count}, (_,i)=>'<option>'+String(i*step).padStart(2,'0')+'</option>').join('');
   const time = (id,title) => '<fieldset style="border:0;padding:8px 0;min-width:0" id="'+id+'"><legend>'+title+'</legend><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><input aria-label="'+title+' date" type="date" required><select aria-label="'+title+' hour">'+options(24,1)+'</select> : <select aria-label="'+title+' minute">'+options(12,5)+'</select></div></fieldset>';
-  root.innerHTML = '<h3>'+(compact?'Hot water boost':'Holiday schedule')+' · Simulation</h3>' +
+  root.innerHTML = '<h3>'+(compact?'Guest boost':'Holiday schedule')+' · Simulation</h3>' +
     (compact ? '<p id="summary"></p><button id="boost" disabled>Boost now</button>' :
     '<p>One schedule for heating and hot water. Routine DHW pauses while away. Hygiene cycles remain independent. No commands go to Vaillant.</p><div id="list"></div><form><h4 id="title">New holiday</h4><p id="zone"></p><label><input id="now" type="checkbox"> Start now</label>'+time('start','Departure')+time('end','Return')+'<label>Heating minimum (°C) <input id="floor" type="number" min="5" max="25" step="0.5" value="12" required></label><p class="muted">Heating minimum is a planning value. No room heating is controlled.</p><button type="submit" disabled>Save holiday</button> <button type="reset" class="secondary">Clear form</button></form>')+'<div role="status" hidden></div>';
   const q = s=>root.querySelector(s), output=q('[role=status]'), form=q('form');
@@ -438,7 +431,7 @@ function controls(hass, compact) {
     if(compact){
       const on=data.boost_until>data.now;
       q('#summary').textContent=data.active?'Holiday active until '+fmt(data.active.end)+' · Boost unavailable':on?'Boost requested until '+fmt(data.boost_until):'Up to one hour at the normal cylinder target.';
-      q('#boost').textContent=on?'Cancel boost':'Boost now';
+      q('#boost').textContent=on?'Cancel guest boost':'Guest boost';
       q('#boost').disabled=!!data.active;
       q('#boost').onclick=()=>send({action:on?'cancel_boost':'boost'});
       return;

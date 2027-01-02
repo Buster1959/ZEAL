@@ -124,10 +124,9 @@ class SimHotWaterController:
             return elapsed >= 0 and elapsed % self.interval == 0
         return local.weekday() == 6 and local.day <= 7
 
-    def boost_readiness(self, snapshot: Snapshot, temp: float, target: float) -> StatusItem:
+    def boost_readiness(self, snapshot: Snapshot, temp: float, target: float, boosted: bool) -> StatusItem:
         config = snapshot.config
-        boosted = config.get("core_boost", False)
-        reasons = ("sim.boost",) if boosted else ()
+        reasons = ("sim.bath_boost",) if boosted else ()
         state = StatusState.OK
         if config.get("core_holiday"):
             reasons += ("sim.holiday",)
@@ -140,7 +139,7 @@ class SimHotWaterController:
         else:
             minutes = ceil(60 * (self.bath_required - temp) / (SIM_CHARGE_KW / SIM_KWH_PER_C - SIM_LOSS_C_PER_H))
             ready = snapshot.now.astimezone(UTC) + timedelta(minutes=minutes)
-            deadline = config.get("core_boost_until", 0) if boosted else snapshot.now.timestamp() + 3600
+            deadline = snapshot.runtime["bath_boost_until"] if boosted else snapshot.now.timestamp() + 3600
             if deadline and ready.timestamp() > deadline:
                 state = StatusState.AT_RISK
                 detail = "The simulated bath target is unlikely to be reached before boost ends."
@@ -188,6 +187,18 @@ class SimHotWaterController:
         intents: list[Intent] = []
         reasons: tuple[str, ...]
         holiday = snapshot.config.get("core_holiday")
+        bath_limit = target
+        bath_deadline = snapshot.runtime.get("bath_boost_until")
+        bath_requested = type(bath_deadline) in (int, float)
+        bath_boost = (
+            bath_requested and bath_deadline > now.timestamp()
+            and not holiday and temp < self.bath_required <= bath_limit
+        )
+        bath_ended = bath_requested and not bath_boost
+        runtime_update = None
+        if bath_ended:
+            runtime_update = dict(snapshot.runtime)
+            runtime_update.pop("bath_boost_until")
         weekly = snapshot.config.get("core_weekly", {}).get(EQUIPMENT_ID, {}).get("value")
         if active:
             reasons = ("sim.hygiene.active",)
@@ -202,6 +213,14 @@ class SimHotWaterController:
             reasons = ("sim.boost",)
             action = Charge(True, target) if temp < target else Charge(False)
             intents.append(Intent(EQUIPMENT_ID, action, PriorityClass.COMFORT, valid, reasons))
+        elif bath_boost:
+            reasons = ("sim.bath_boost",)
+            intents.append(Intent(EQUIPMENT_ID, Charge(True, self.bath_required),
+                                  PriorityClass.COMFORT, valid, reasons))
+        elif bath_ended:
+            reasons = ("sim.bath_boost.ended",)
+            if charging:
+                intents.append(Intent(EQUIPMENT_ID, Charge(False), PriorityClass.COMFORT, valid, reasons))
         elif temp < self.comfort_floor - self.floor_hysteresis:
             reasons = ("sim.charge.below_floor",)
             intents.append(Intent(EQUIPMENT_ID, Charge(True, min(normal_max, self.comfort_floor + 2)),
@@ -241,7 +260,7 @@ class SimHotWaterController:
             reasons = ("sim.idle.satisfied",)
 
         # Cancel or re-bound a continuing virtual charge on expiry or opt-out.
-        if not active and not holiday and charging and not intents:
+        if not active and not holiday and not bath_ended and charging and not intents:
             action = Charge(True, target) if temp < target and not snapshot.config.get("boost_ended") else Charge(False)
             reasons = ("sim.charge.normal",)
             intents.append(Intent(EQUIPMENT_ID, action, PriorityClass.COMFORT, valid, reasons))
@@ -271,7 +290,7 @@ class SimHotWaterController:
                 StatusItem("bath", f"{label} · {self.bath_time.strftime('%H:%M')}", ready_state,
                            ("sim.readiness.projected",),
                            detail),
-                self.boost_readiness(snapshot, temp, min(self.storage_target, normal_max)),
+                self.boost_readiness(snapshot, temp, bath_limit, bath_boost),
                 StatusItem("charge", "Heating now" if charging else "Not heating",
                            ready_state, reasons),
                 StatusItem("baseline", "ASHP reference schedule", StatusState.OK, (),
@@ -281,4 +300,5 @@ class SimHotWaterController:
                            (f"sim.hygiene.{cycle}",), self.hygiene_preview),
             ),
         )
-        return ControllerResult(intents=tuple(intents), plans=plans, status=status)
+        return ControllerResult(intents=tuple(intents), plans=plans, status=status,
+                                runtime_update=runtime_update)

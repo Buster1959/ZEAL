@@ -418,7 +418,6 @@ class ZealCore:
                     "core_weekly": self.weekly_state(now.timestamp(), mid),
                     "core_holiday": current_holiday(self.config.get("schedule", {}), now.timestamp()),
                     "boost_ended": 0 <= now.timestamp() - self.config.get("schedule", {}).get("boost_until", 0) < 120,
-                    "core_boost_until": self.config.get("schedule", {}).get("boost_until", 0),
                     "core_boost": self.config.get("schedule", {}).get("boost_until", 0) > now.timestamp()}, runtime=current_runtime(module.runtime, now),
         )
 
@@ -679,6 +678,16 @@ class ModuleFacade:
         self._core.audit(self.module_id, "module.config_changed", {"keys": sorted(values)})
         await self._core.async_evaluate("config_change")
         return dict(new_values)
+
+    async def async_update_runtime(self, values: dict[str, Any]) -> None:
+        """Persist a module runtime update and reconcile equipment."""
+        async with self._core._lock:
+            module = self._core.registry.modules[self.module_id]
+            updated = {**module.runtime, **values}
+            if updated != module.runtime:
+                await module.runtime_store.async_save(updated)
+                module.runtime = updated
+        await self._core.async_evaluate("module_ws")
 
     async def async_reset_simulation(self, equipment_id: str) -> None:
         """Reset an owned virtual cylinder while preserving its model settings."""
