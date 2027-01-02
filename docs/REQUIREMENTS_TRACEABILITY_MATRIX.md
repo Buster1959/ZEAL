@@ -46,7 +46,7 @@ The owner agreed to establish the RTM. Individual requirement approval and numer
 | HOL-001 | FR | Departure and return date/time. | TBD | TBD | TBD | TC-HOL-001 | None | Draft |
 | HOL-002 | FR | Per-room/zone holiday setbacks. | TBD | TBD | TBD | TC-HOL-002 | None | Draft |
 | HOL-003 | FR | Optional DHW setback/suspension only where hygiene and manufacturer protection are assured. | TBD | TBD | TBD | TC-HOL-003 | None | Draft |
-| HOL-004 | FR | Configurable preheat before return. | TBD | TBD | TBD | TC-HOL-004 | None | Draft |
+| HOL-004 | FR | Shared return deadline with independent recovery plans. See [DHWM-009](DHW_MODULE_REQUIREMENTS.md#holiday-recovery). | TBD | TBD | TBD | TC-HOL-004 | None | Draft |
 | HOL-005 | FR | Extend, shorten or cancel remotely through authorized HA access. | TBD | TBD | TBD | TC-HOL-005 | None | Draft |
 | HOL-006 | FR | Restore normal schedules automatically. | TBD | TBD | TBD | TC-HOL-006 | None | Draft |
 | HOL-009 | FR | Whole-property or selected-zone holiday. | TBD | TBD | TBD | TC-HOL-009 | None | Draft |

@@ -1,0 +1,140 @@
+alias: ASHP Hot Water Temperature
+description: >-
+  DHW setpoint from 7-day mean outdoor temp. 04:00 off-peak Cylinder Boost
+  (48-52°C). First Sunday of the month: 00:30 legionella cycle to 60°C held 1h.
+  Re-applies after dropouts/restarts. Pixel alerts on shortfall and legionella
+  result.
+triggers:
+  - trigger: time
+    at: '00:30:00'
+    id: legionella
+  - trigger: time
+    at: '04:00:00'
+    id: boost
+  - trigger: time
+    at: '06:01:00'
+  - trigger: time
+    at: '16:01:00'
+  - trigger: time
+    at: '19:01:00'
+  - trigger: state
+    entity_id: water_heater.domestic_hot_water_0
+    from: unavailable
+    for: '00:02:00'
+  - trigger: homeassistant
+    event: start
+conditions:
+  - condition: template
+    value_template: '{{ trigger.id != ''legionella'' or legionella_night }}'
+actions:
+  - wait_template: '{{ states(dhw) not in [''unavailable'', ''unknown''] }}'
+    timeout: '00:10:00'
+    continue_on_timeout: false
+  - if:
+      - condition: template
+        value_template: '{{ states(dhw) not in [''Manual'', ''Cylinder Boost''] }}'
+    then:
+      - action: water_heater.set_operation_mode
+        target:
+          entity_id: '{{ dhw }}'
+        data:
+          operation_mode: Manual
+      - delay: '00:00:30'
+  - action: water_heater.set_temperature
+    target:
+      entity_id: '{{ dhw }}'
+    data:
+      temperature: '{{ target }}'
+  - choose:
+      - conditions:
+          - condition: trigger
+            id: boost
+        sequence:
+          - delay: '00:01:00'
+          - action: switch.turn_on
+            target:
+              entity_id: switch.domestic_hot_water_0_boost
+          - delay: '01:00:00'
+          - if:
+              - condition: template
+                value_template: '{{ states(tank) | float(0) < target | float - 2 }}'
+            then:
+              - action: notify.brent
+                data:
+                  title: DHW boost fell short
+                  message: >-
+                    05:01 tank {{ states(tank) }}°C vs target {{ target }}°C.
+                    Setpoint {{ states('sensor.domestic_hot_water_0_setpoint')
+                    }}, mode {{ states(dhw) }}, outdoor 7d {{ outdoor | float |
+                    round(1) }}°C.
+                  data:
+                    tag: dhw_boost
+                    channel: Hot Water
+                    notification_icon: mdi:water-thermometer-outline
+      - conditions:
+          - condition: trigger
+            id: legionella
+        sequence:
+          - delay: '00:01:00'
+          - action: switch.turn_on
+            target:
+              entity_id: switch.domestic_hot_water_0_boost
+          - wait_template: '{{ states(tank) | float(0) >= legionella_temp }}'
+            timeout: '03:00:00'
+            continue_on_timeout: true
+          - if:
+              - condition: template
+                value_template: '{{ not wait.completed }}'
+            then:
+              - action: notify.brent
+                data:
+                  title: Legionella cycle FAILED
+                  message: >-
+                    Tank only reached {{ states(tank) }}°C by {{
+                    now().strftime('%H:%M') }} (target {{ legionella_temp }}°C).
+                    Run manually or retry next Sunday.
+                  data:
+                    tag: dhw_legionella
+                    channel: Hot Water
+                    importance: high
+                    priority: high
+                    ttl: 0
+                    notification_icon: mdi:water-thermometer
+            else:
+              - variables:
+                  reached_at: '{{ now().strftime(''%H:%M'') }}'
+              - delay: '01:00:00'
+              - action: notify.brent
+                data:
+                  title: >-
+                    Legionella cycle {{ 'OK' if states(tank) | float(0) >=
+                    legionella_temp - 2 else 'marginal' }}
+                  message: >-
+                    Reached {{ legionella_temp }}°C at {{ reached_at }}, {{
+                    states(tank) }}°C after 1 h hold. Taps will be hot this
+                    morning.
+                  data:
+                    tag: dhw_legionella
+                    channel: Hot Water
+                    notification_icon: mdi:water-check
+variables:
+  dhw: water_heater.domestic_hot_water_0
+  tank: sensor.domestic_hot_water_0_tank_temperature
+  legionella_temp: 60
+  legionella_night: '{{ now().weekday() == 6 and now().day <= 7 }}'
+  t: '{{ now().strftime(''%H:%M'') }}'
+  outdoor: |-
+    {{ states('sensor.outdoor_temp_7d_mean') | float(
+       states('sensor.ashp_outdoor_temperature') | float(10)) }}
+  cold: '{{ [0, [1, (15 - outdoor | float) / 10] | min] | max }}'
+  standard_temp: '{{ (40 + 4 * cold | float) | round(0) }}'
+  evening_temp: '{{ standard_temp | int + 1 }}'
+  boost_temp: '{{ (48 + 4 * cold | float) | round(0) }}'
+  night_temp: 35
+  target: >-
+    {% if legionella_night and '00:30' <= t < '06:01' %}{{ legionella_temp }} {%
+    elif '04:00' <= t < '06:01' %}{{ boost_temp }} {% elif '16:01' <= t <
+    '19:01' %}{{ evening_temp }} {% elif t >= '19:01' or t < '04:00' %}{{
+    night_temp }} {% else %}{{ standard_temp }}{% endif %}
+mode: parallel
+max: 10

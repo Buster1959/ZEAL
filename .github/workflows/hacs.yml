@@ -1,0 +1,22 @@
+name: HACS validation
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  hacs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - name: Validate HACS repository
+        # Non-blocking: the PolyForm Noncommercial licence always fails HACS's
+        # OSI-licence check by design. Other HACS findings still show in the log.
+        continue-on-error: true
+        uses: hacs/action@main
+        with:
+          category: integration

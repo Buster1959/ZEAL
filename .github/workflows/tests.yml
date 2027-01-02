@@ -1,0 +1,36 @@
+name: Python tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements_test.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install test dependencies
+        run: python -m pip install -r requirements_test.txt
+      - name: Run test suite
+        run: python -m pytest tests/ -q
+      - name: Compile Python sources
+        run: python -m compileall -q custom_components dev tests
+      - name: Module purity check (MC-011)
+        run: python scripts/check_module_purity.py dev/custom_components/zeal_sim
+      - name: Frontend syntax check
+        run: |
+          for f in custom_components/zeal/frontend/*.js dev/custom_components/zeal_sim/frontend/*.js; do
+            node --input-type=module --check < "$f"
+          done

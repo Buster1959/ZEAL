@@ -72,7 +72,7 @@ Existing IDs retained for traceability. Companion: [Product scope](PRODUCT_REQUI
 | HOL-001 | Departure and return date/time. |
 | HOL-002 | Per-room/zone holiday setbacks. |
 | HOL-003 | Optional DHW setback/suspension only where hygiene and manufacturer protection are assured. |
-| HOL-004 | Configurable preheat before return. |
+| HOL-004 | Core supplies one ready-by time for heating and DHW. Each module plans its own recovery. See [DHW holiday recovery](DHW_MODULE_REQUIREMENTS.md#holiday-recovery). |
 | HOL-005 | Extend, shorten or cancel remotely through authorized HA access. |
 | HOL-006 | Restore normal schedules automatically. |
 | HOL-009 | Whole-property or selected-zone holiday. |
